@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="data" content="27/11/2026">
+    <title>Quizzone — Puntata 51 — Rock History</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f1923; color: #e0e6ed; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .container { max-width: 700px; width: 100%; }
+        .header { text-align: center; margin-bottom: 24px; }
+        .header h1 { font-size: 1.6rem; color: #fff; margin-bottom: 8px; }
+        .header .subtitle { font-size: 0.9rem; color: #8899aa; }
+        .score-bar { display: flex; justify-content: space-between; align-items: center; background: #1a2a3a; border-radius: 12px; padding: 14px 20px; margin-bottom: 20px; flex-wrap: wrap; gap: 8px; }
+        .score-bar .score { font-size: 1.3rem; font-weight: 700; color: #4fc3f7; }
+        .score-bar .progress { font-size: 0.9rem; color: #8899aa; }
+        .streak-display { font-size: 1.1rem; min-width: 30px; }
+        .raddoppio-display { font-size: 0.8rem; color: #ffb74d; font-weight: 600; }
+        .btn-bgm { background: transparent; border: 1px solid #4fc3f7; color: #4fc3f7; font-size: 1rem; line-height: 1; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+        .btn-bgm:hover { background: rgba(79,195,247,0.12); }
+        .timer-container { display: flex; align-items: center; gap: 8px; }
+        .timer-bar { width: 120px; height: 8px; background: #2a3a4a; border-radius: 4px; overflow: hidden; }
+        .timer-fill { height: 100%; background: #4fc3f7; border-radius: 4px; transition: width 0.1s linear, background 0.3s; width: 100%; }
+        .timer-fill.warning { background: #ffb74d; }
+        .timer-fill.danger { background: #ef5350; }
+        .timer-text { font-size: 0.85rem; font-weight: 600; color: #8899aa; min-width: 30px; }
+        .question-card { background: #f8f9fa; border-radius: 16px; padding: 28px 24px; color: #1a1a2e; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+        .question-number { font-size: 0.8rem; font-weight: 600; color: #6c757d; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+        .question-category { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 3px 10px; border-radius: 4px; margin-bottom: 10px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; }
+        .question-text { font-size: 1.1rem; line-height: 1.5; font-weight: 500; margin-bottom: 20px; color: #1a1a2e; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn { display: block; width: 100%; padding: 14px 18px; border: 2px solid #dee2e6; border-radius: 10px; background: #fff; color: #1a1a2e; font-size: 1rem; text-align: left; cursor: pointer; transition: all 0.2s; outline: none; }
+        .option-btn:hover:not(.disabled) { border-color: #4fc3f7; background: #e3f7ff; }
+        .option-btn:focus-visible { border-color: #4fc3f7; box-shadow: 0 0 0 3px rgba(79,195,247,0.3); }
+        .option-btn.selected { border-color: #4fc3f7; background: #e3f7ff; font-weight: 600; }
+        .option-btn.correct { border-color: #43a047; background: #e8f5e9; color: #2e7d32; font-weight: 600; }
+        .option-btn.wrong { border-color: #e53935; background: #ffebee; color: #c62828; font-weight: 600; }
+        .option-btn.disabled { cursor: default; opacity: 0.7; }
+        .btn-row { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; align-items: center; }
+        .btn { padding: 12px 24px; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.2s; outline: none; }
+        .btn:focus-visible { box-shadow: 0 0 0 3px rgba(79,195,247,0.4); }
+        .btn-primary { background: #4fc3f7; color: #0f1923; }
+        .btn-primary:hover { background: #29b6f6; }
+        .btn-primary:disabled { background: #546e7a; color: #90a4ae; cursor: not-allowed; }
+        .btn-raddoppio { background: #ff9800; color: #fff; font-size: 0.85rem; padding: 8px 14px; }
+        .btn-raddoppio:hover { background: #f57c00; }
+        .btn-raddoppio:disabled { background: #546e7a; color: #90a4ae; cursor: not-allowed; }
+        .btn-contest { background: transparent; border: 1px solid #78909c; color: #78909c; font-size: 0.85rem; padding: 8px 16px; }
+        .btn-contest:hover { border-color: #ffb74d; color: #ffb74d; }
+        .btn-secondary { background: #37474f; color: #e0e6ed; }
+        .btn-secondary:hover { background: #455a64; }
+        .contest-area { margin-top: 12px; display: none; }
+        .contest-area.visible { display: block; }
+        .contest-area textarea { width: 100%; padding: 10px; border: 1px solid #dee2e6; border-radius: 8px; font-size: 0.9rem; resize: vertical; min-height: 60px; font-family: inherit; }
+        .explanation { margin-top: 8px; padding: 10px 14px; border-left: 3px solid #4fc3f7; background: rgba(255,255,255,0.04); font-size: 0.85em; line-height: 1.45; color: #b0bec5; opacity: 0; animation: explFade .3s ease forwards; display: none; }
+        @keyframes explFade { to { opacity: 1; } }
+        .feedback { margin-top: 14px; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 500; display: none; }
+        .feedback.visible { display: block; }
+        .feedback.correct-fb { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+        .feedback.wrong-fb { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+        .feedback .points-change { font-weight: 700; margin-left: 6px; }
+        .streak-bonus { color: #ff9800; font-weight: 700; margin-left: 6px; }
+        .summary { display: none; }
+        .summary.visible { display: block; }
+        .summary h2 { font-size: 1.4rem; color: #fff; margin-bottom: 16px; text-align: center; }
+        .summary-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .stat-card { background: #1a2a3a; border-radius: 10px; padding: 16px; text-align: center; }
+        .stat-card .stat-value { font-size: 1.5rem; font-weight: 700; color: #4fc3f7; }
+        .stat-card .stat-label { font-size: 0.75rem; color: #8899aa; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .summary-list { background: #1a2a3a; border-radius: 12px; padding: 16px; margin-bottom: 16px; max-height: 400px; overflow-y: auto; }
+        .summary-item { padding: 10px 0; border-bottom: 1px solid #2a3a4a; font-size: 0.85rem; cursor: pointer; }
+        .summary-item:last-child { border-bottom: none; }
+        .summary-item:hover { background: #223344; border-radius: 6px; }
+        .summary-item .q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .summary-item .q-num { font-weight: 700; color: #fff; }
+        .summary-item .q-time { color: #8899aa; font-size: 0.8rem; }
+        .summary-item .q-result { font-size: 0.8rem; }
+        .summary-item .q-result.correct-r { color: #66bb6a; }
+        .summary-item .q-result.wrong-r { color: #ef5350; }
+        .summary-item .q-explanation { margin-top: 6px; padding: 8px 12px; background: #223344; border-radius: 6px; font-size: 0.8rem; color: #b0bec5; line-height: 1.4; display: none; }
+        .summary-item .q-explanation.visible { display: block; }
+        .summary-item .q-contest { margin-top: 4px; font-style: italic; color: #ffb74d; font-size: 0.8rem; }
+        .share-btn { display: block; width: 100%; padding: 14px; background: #4fc3f7; color: #0f1923; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+        .share-btn:hover { background: #29b6f6; }
+        .save-btn { display: block; width: 100%; padding: 14px; background: #37474f; color: #e0e6ed; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.2s; margin-top: 10px; }
+        .save-btn:hover { background: #455a64; }
+        .upload-btn { display: block; width: 100%; padding: 14px; background: #2e7d32; color: #fff; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.2s; margin-top: 10px; }
+        .upload-btn:hover { background: #388e3c; }
+        .upload-btn:disabled { background: #546e7a; color: #90a4ae; cursor: not-allowed; }
+        .upload-msg { text-align: center; font-size: 0.85rem; margin-top: 8px; display: none; }
+        .upload-msg.visible { display: block; }
+        .upload-msg.success { color: #66bb6a; }
+        .upload-msg.error { color: #ef5350; }
+        .share-msg { text-align: center; color: #66bb6a; font-size: 0.85rem; margin-top: 8px; display: none; }
+        .share-msg.visible { display: block; }
+        .name-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,25,35,0.97); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .name-overlay.hidden { display: none; }
+        .name-card { background: #f8f9fa; border-radius: 16px; padding: 36px 32px; max-width: 400px; width: 90%; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+        .name-card h2 { color: #1a1a2e; font-size: 1.3rem; margin-bottom: 8px; }
+        .name-card p { color: #546e7a; font-size: 0.9rem; margin-bottom: 20px; }
+        .name-card input { width: 100%; padding: 12px 16px; border: 2px solid #dee2e6; border-radius: 8px; font-size: 1rem; font-family: inherit; outline: none; transition: border-color 0.2s; }
+        .name-card input:focus { border-color: #4fc3f7; }
+        .name-card button { margin-top: 16px; width: 100%; padding: 14px; background: #4fc3f7; color: #0f1923; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+        .name-card button:hover:not(:disabled) { background: #29b6f6; }
+        .name-card button:disabled { background: #546e7a; color: #90a4ae; cursor: not-allowed; }
+        .hidden { display: none !important; }
+        .intro-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; z-index: 900; background: #0f1923; background-size: cover; background-position: center; cursor: pointer; }
+        .intro-overlay.hidden { display: none; }
+        .intro-content { background: rgba(15,25,35,0.82); padding: 40px 32px; border-radius: 16px; text-align: center; max-width: 600px; width: 90%; }
+        .intro-content .intro-cat { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #4fc3f7; margin-bottom: 12px; }
+        .intro-content .intro-q { font-size: 1.2rem; color: #fff; line-height: 1.5; margin-bottom: 20px; }
+        .intro-content .intro-hint { font-size: 0.8rem; color: #8899aa; }
+        .audio-player { display: flex; align-items: center; gap: 12px; background: #1a1a2e; border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; }
+        .play-btn { width: 50px; height: 50px; border-radius: 50%; background: #4fc3f7; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; flex-shrink: 0; }
+        .play-btn:hover { background: #29b6f6; }
+        .play-btn svg { fill: #0f1923; width: 20px; height: 20px; }
+        .audio-info { flex: 1; color: #8899aa; font-size: 0.85rem; }
+        .audio-bar { width: 100%; height: 4px; background: #37474f; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+        .audio-bar-fill { height: 100%; background: #4fc3f7; width: 0%; transition: width 0.1s linear; }
+        /* Tablet e smartphone larghi (< 768px) */
+        @media (max-width: 768px) {
+            body { padding: 16px; }
+            .container { max-width: 100%; }
+            .question-card { padding: 24px 20px; }
+            .header h1 { font-size: 1.4rem; }
+            .option-btn { padding: 16px 18px; font-size: 1rem; }
+        }
+        /* Smartphone standard (< 500px) */
+        @media (max-width: 500px) {
+            body { padding: 10px; }
+            .header h1 { font-size: 1.2rem; }
+            .header .subtitle { font-size: 0.8rem; }
+            .question-card { padding: 18px 14px; border-radius: 12px; }
+            .question-text { font-size: 1rem; line-height: 1.45; margin-bottom: 16px; }
+            .question-number { font-size: 0.7rem; }
+            .question-category { font-size: 0.65rem; padding: 2px 8px; }
+            .score-bar { padding: 10px 14px; border-radius: 10px; gap: 6px; }
+            .score-bar .score { font-size: 1.1rem; }
+            .score-bar .progress { font-size: 0.8rem; }
+            .timer-bar { width: 70px; }
+            .timer-text { font-size: 0.8rem; }
+            .option-btn { padding: 14px 14px; font-size: 0.95rem; border-radius: 8px; }
+            .btn { padding: 12px 18px; font-size: 0.9rem; }
+            .btn-raddoppio { padding: 8px 12px; font-size: 0.8rem; }
+            .btn-contest { padding: 8px 12px; font-size: 0.8rem; }
+            .intro-content { padding: 28px 18px; border-radius: 12px; }
+            .intro-content .intro-cat { font-size: 0.7rem; }
+            .intro-content .intro-q { font-size: 1rem; line-height: 1.4; }
+            .intro-content .intro-hint { font-size: 0.75rem; }`n        .feedback { font-size: 0.85rem; padding: 8px 12px; }
+            .name-card { padding: 28px 20px; }
+            .name-card h2 { font-size: 1.1rem; }
+            .summary-stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .stat-card { padding: 12px; }
+            .stat-card .stat-value { font-size: 1.2rem; }
+            .stat-card .stat-label { font-size: 0.65rem; }
+            .summary-list { padding: 12px; }
+            .summary-item { font-size: 0.8rem; }
+        }
+        /* Smartphone piccoli tipo iPhone SE (< 375px) */
+        @media (max-width: 375px) {
+            body { padding: 6px; }
+            .header h1 { font-size: 1.05rem; }
+            .question-card { padding: 14px 10px; }
+            .question-text { font-size: 0.92rem; }
+            .option-btn { padding: 12px 10px; font-size: 0.88rem; }
+            .score-bar { padding: 8px 10px; }
+            .score-bar .score { font-size: 1rem; }
+            .timer-bar { width: 60px; }
+            .btn { padding: 10px 14px; font-size: 0.85rem; }
+            .intro-content .intro-q { font-size: 0.92rem; }
+            .name-card { padding: 20px 14px; width: 95%; }
+            .summary-stats { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Quizzone — Puntata 51 — Rock History</h1>
+            <div class="subtitle">Quanto ne sai della storia del rock? Conosci tutto sui suoi protagonisti?</div>
+        </div>
+        <div class="score-bar" id="scoreBar">
+            <div class="score" id="scoreDisplay">0 punti</div>
+            <div class="streak-display" id="streakDisplay"></div>
+            <div style="text-align:center">
+                <div style="font-size:0.85rem;color:#8899aa;font-weight:600" id="playerNameDisplay"></div>
+                <div class="raddoppio-display" id="raddoppioDisplay">🔁 raddoppio disponibile</div>
+            </div>
+            <button class="btn-bgm" id="bgmToggleBtn" type="button" aria-label="Disattiva musica" title="Musica di sottofondo">🔊</button>
+            <div class="timer-container">
+                <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+                <div class="timer-text" id="timerText">20s</div>
+            </div>
+            <div class="progress" id="progressDisplay">1 / 45</div>
+        </div>
+        <div class="question-card" id="questionCard">
+            <div class="question-number" id="questionNumber"></div>
+            <div class="question-category" id="questionCategory"></div>
+            <div class="question-text" id="questionText"></div>
+            <div class="audio-player" id="audioPlayer" style="display:none">
+                <button class="play-btn" id="audioPlayBtn" aria-label="Riproduci audio"><svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg></button>
+                <div class="audio-info"><div id="audioStatus">Premi ▶ per ascoltare</div><div class="audio-bar"><div class="audio-bar-fill" id="audioBar"></div></div></div>
+            </div>
+            <div class="options" id="optionsContainer" role="group" aria-label="Opzioni di risposta"></div>
+            <div class="feedback" id="feedback"></div>
+            <div class="explanation" id="explanationBox"></div>
+            <div class="btn-row" id="btnRow">
+                <button class="btn btn-primary" id="confirmBtn" disabled>Conferma</button>
+                <button class="btn btn-raddoppio" id="raddoppioBtn" style="display:none">🔁 Raddoppia questa risposta</button>
+                <button class="btn btn-contest" id="contestBtn" style="display:none">Contesta domanda</button>
+            </div>
+            <div class="contest-area" id="contestArea">
+                <textarea id="contestText" placeholder="Scrivi la tua contestazione..." aria-label="Campo contestazione"></textarea>
+                <button class="btn btn-secondary" id="saveContestBtn">Salva contestazione</button>
+            </div>
+            <div class="btn-row" style="margin-top:12px">
+                <button class="btn btn-primary" id="nextBtn" style="display:none">Prossima →</button>
+            </div>
+        </div>
+        <div class="summary" id="summary">
+            <h2>Riepilogo finale</h2>
+            <div class="summary-stats" id="summaryStats"></div>
+            <div class="summary-list" id="summaryList"></div>
+            <button class="share-btn" id="shareBtn">Condividi risultati</button>
+            <button class="save-btn" id="saveBtn">Salva come file di testo</button>
+            <button class="upload-btn" id="uploadBtn">☁️ Carica risultati online</button>
+            <div class="share-msg" id="shareMsg">Copiato negli appunti!</div>
+            <div class="upload-msg" id="uploadMsg"></div>
+            <a href="../index.html" class="home-btn" style="display:block;width:100%;padding:14px;margin-top:16px;background:#1a3a5c;color:#4fc3f7;border:2px solid #4fc3f7;border-radius:10px;font-size:1rem;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;">🏠 Torna alla selezione delle puntate</a>
+        </div>
+    </div>
+    <div class="name-overlay" id="nameOverlay">
+        <div class="name-card">
+            <h2>Quizzone — Puntata 51 — Rock History</h2>
+            <p>Inserisci il tuo nome per iniziare</p>
+            <input type="text" id="playerNameInput" placeholder="Il tuo nome..." autocomplete="off">
+            <button id="startBtn" disabled>Inizia il quiz</button>
+        </div>
+    </div>
+    <div class="intro-overlay hidden" id="introOverlay">
+        <div class="intro-content">
+            <div class="intro-cat" id="introCat"></div>
+            <div class="intro-q" id="introQ"></div>
+            <div class="intro-hint">Tocca per rispondere</div>
+        </div>
+    </div>
+<script>
+// ============================================================
+// QUIZ DATA — Sostituire solo questa sezione per ogni puntata
+// ============================================================
+const QUIZ_META = {
+    title: "Puntata 51 — Rock History",
+    filename: "quiz_puntata51_rock",
+    timerDefault: 20,
+    timerAudio: 30
+};
+
+const questions = [{"q": "Quale batterista fu allontanato dai Beatles nell'agosto 1962 per far posto a Ringo Starr?", "opts": ["Jimmie Nicol", "Pete Best", "Stuart Sutcliffe", "Tommy Moore"], "ans": 1, "cat": "band", "diff": 1, "expl": "Pete Best suonò con i Beatles dal 1960, compresi i lunghi ingaggi ad Amburgo, e fu il manager Brian Epstein a comunicargli il licenziamento. Jimmie Nicol fu invece il sostituto temporaneo di Ringo durante il tour del 1964."}, {"q": "Chi è il frontman dei Litfiba, band nata a Firenze nel 1980?", "opts": ["Giovanni Lindo Ferretti", "Manuel Agnelli", "Piero Pelù", "Federico Fiumani"], "ans": 2, "cat": "italiano", "diff": 1, "expl": "Piero Pelù è con il chitarrista Ghigo Renzulli l'anima storica dei Litfiba. Federico Fiumani è invece la voce dei Diaframma, l'altra grande band della new wave fiorentina."}, {"q": "Quali dolciumi dovevano sparire dalla ciotola del camerino, secondo una celebre clausola del rider dei Van Halen?", "opts": ["Le M&M's marroni", "Le gomme alla menta", "Le Skittles rosse", "Le jelly beans verdi"], "ans": 0, "cat": "leggende", "diff": 1, "expl": "La clausola era nascosta tra le richieste tecniche e serviva da test: se c'erano M&M's marroni, il promoter non aveva letto il contratto con attenzione. David Lee Roth ha spiegato il trucco nella sua autobiografia."}, {"q": "Dove si tenne l'ultima esibizione dal vivo in pubblico dei Beatles, il 30 gennaio 1969?", "opts": ["Allo Shea Stadium di New York", "Sul tetto della sede della Apple a Londra", "Al Cavern Club di Liverpool", "Al Candlestick Park di San Francisco"], "ans": 1, "cat": "eventi", "diff": 1, "expl": "Il concerto sul tetto del 3 di Savile Row durò circa 42 minuti, finché la polizia non intervenne per il rumore. L'ultimo concerto a pagamento era stato quello del Candlestick Park, nell'agosto 1966."}, {"q": "Chi era il manager dei Sex Pistols?", "opts": ["Malcolm McLaren", "Tony Wilson", "Bernard Rhodes", "Andrew Loog Oldham"], "ans": 0, "cat": "generi", "diff": 1, "expl": "McLaren gestiva con Vivienne Westwood la boutique SEX di King's Road, frequentata dai futuri Pistols. Il suo collaboratore Bernard Rhodes divenne poi il manager dei Clash."}, {"q": "Quale band suona questo brano?", "opts": ["Blind Faith", "Cream", "The Jimi Hendrix Experience", "The Yardbirds"], "ans": 1, "cat": "ascolta", "diff": 1, "expl": "È Sunshine of Your Love, dall'album Disraeli Gears del 1967. Jack Bruce ideò il riff di basso dopo aver assistito a un concerto di Jimi Hendrix.", "audio": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/aa/b3/6c/aab36c7f-c119-7ac9-0efb-71816b55652f/mzaf_14195930874658131713.plus.aac.p.m4a"}, {"q": "Indovina chi. Primo indizio: nel 1955 debutta alla Chess Records con Maybellene. Secondo: sul palco si muove con il suo celebre duck walk. Terzo: un suo brano viaggia nello spazio sul Golden Record delle sonde Voyager.", "opts": ["Chuck Berry", "Bo Diddley", "Fats Domino", "Little Richard"], "ans": 0, "cat": "indovina", "diff": 1, "expl": "Chuck Berry incise Maybellene a Chicago nel 1955. Il brano scelto per il Golden Record, lanciato con le Voyager nel 1977, è Johnny B. Goode; anche Bo Diddley debuttò alla Chess nel 1955."}, {"q": "Chi prese il posto di Peter Gabriel come cantante dei Genesis, dopo la sua uscita nel 1975?", "opts": ["Steve Hackett", "Mike Rutherford", "Ray Wilson", "Phil Collins"], "ans": 3, "cat": "band", "diff": 1, "expl": "Phil Collins era già il batterista del gruppo e debuttò come cantante con A Trick of the Tail, nel 1976. Ray Wilson prese a sua volta il suo posto nel 1996, per un solo album."}, {"q": "In quale città si tenne l'Eurovision Song Contest 2021, vinto dai Måneskin?", "opts": ["Liverpool", "Malmö", "Rotterdam", "Torino"], "ans": 2, "cat": "italiano", "diff": 1, "expl": "L'edizione 2021 si svolse alla Ahoy Arena di Rotterdam, dopo l'annullamento di quella del 2020 per la pandemia. Grazie alla vittoria dei Måneskin, l'edizione 2022 si tenne a Torino."}, {"q": "In quale città David Bowie registrò l'album Heroes, nel 1977?", "opts": ["Berlino", "Monaco di Baviera", "Londra", "Montreux"], "ans": 0, "cat": "canzoni", "diff": 1, "expl": "Heroes fu inciso agli Hansa Studios di Berlino Ovest, a pochi passi dal Muro, con Brian Eno e il produttore Tony Visconti. È il capitolo centrale della trilogia berlinese, tra Low e Lodger."}, {"q": "Dove si esibirono i Pink Floyd il 15 luglio 1989, in un concerto gratuito che scatenò polemiche per i danni alla città?", "opts": ["Davanti a San Marco, a Venezia", "Al Circo Massimo, a Roma", "Nell'Arena romana di Verona", "Nell'anfiteatro di Pompei"], "ans": 0, "cat": "eventi", "diff": 1, "expl": "Il gruppo suonò su un palco galleggiante nella laguna, nella notte del Redentore, senza Roger Waters. Le polemiche per i rifiuti e i danni portarono alle dimissioni della giunta comunale."}, {"q": "Quale band newyorkese pubblicò nel 2001 l'album d'esordio Is This It?", "opts": ["Interpol", "TV on the Radio", "Yeah Yeah Yeahs", "The Strokes"], "ans": 3, "cat": "generi", "diff": 1, "expl": "Is This It divenne il manifesto del revival garage rock dei primi anni Duemila. Nell'edizione americana il brano New York City Cops fu sostituito dopo gli attentati dell'11 settembre."}, {"q": "Dopo essersi rotto una gamba cadendo dal palco a Göteborg nel 2015, come proseguì il tour Dave Grohl?", "opts": ["Cantando da una pedana mobile su rotaie", "Cantando sospeso a una gru sopra il pubblico", "Cantando seduto su un trono progettato da lui", "Cantando da un letto d'ospedale portato in scena"], "ans": 2, "cat": "leggende", "diff": 2, "expl": "Grohl finì il concerto all'Ullevi con la gamba ingessata, poi i Foo Fighters cancellarono le date europee e Glastonbury. Il trono, disegnato sotto antidolorifici, fu prestato nel 2016 ad Axl Rose, infortunato a un piede."}, {"q": "Da quale bluesman i Rolling Stones presero il nome, attraverso una sua canzone?", "opts": ["Muddy Waters", "Robert Johnson", "Howlin' Wolf", "John Lee Hooker"], "ans": 0, "cat": "band", "diff": 2, "expl": "Nel 1962 Brian Jones, al telefono con la rivista Jazz News, scelse il nome guardando un disco di Muddy Waters che conteneva Rollin' Stone. Il gruppo debuttò infatti come The Rollin' Stones."}, {"q": "Da quale album è tratto questo brano?", "opts": ["Mother's Milk", "The Uplift Mofo Party Plan", "Californication", "Blood Sugar Sex Magik"], "ans": 3, "cat": "ascolta", "diff": 2, "expl": "È Under the Bridge, dal quinto album dei Red Hot Chili Peppers, uscito nel 1991 con la produzione di Rick Rubin. Fu proprio Rubin a trovare il testo in un quaderno di Anthony Kiedis e a convincerlo a farne una canzone.", "audio": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9b/5b/76/9b5b76af-214c-82c9-2dae-5971e3bb25ba/mzaf_12325461313798845398.plus.aac.p.m4a"}, {"q": "Da dove deriva il titolo di Seven Nation Army dei White Stripes?", "opts": ["Da un gioco da tavolo di strategia che Jack White amava da ragazzo", "Dal titolo di un fumetto di guerra americano degli anni Cinquanta", "Da come Jack White chiamava da bambino l'Esercito della Salvezza", "Da una scritta su un muro di Detroit fotografata da Meg White"], "ans": 2, "cat": "canzoni", "diff": 2, "expl": "Da piccolo Jack White storpiava Salvation Army in Seven Nation Army, e usò il nome come titolo provvisorio del riff. Il brano apre l'album Elephant del 2003 e parla in realtà di pettegolezzi."}, {"q": "A chi fu affidato il servizio d'ordine sotto il palco del concerto di Altamont, nel dicembre 1969, finito in tragedia?", "opts": ["Agli Hells Angels", "Ai Diggers di San Francisco", "Alla Guardia Nazionale", "Alle Black Panthers"], "ans": 0, "cat": "eventi", "diff": 2, "expl": "Gli Hells Angels furono ingaggiati per sorvegliare il palco, e durante il set dei Rolling Stones uno di loro accoltellò il diciottenne Meredith Hunter. I Grateful Dead, tra gli organizzatori, rinunciarono a esibirsi per il clima di violenza."}, {"q": "A Sanremo 1961, quale cantante si esibì voltando le spalle al pubblico?", "opts": ["Gino Paoli", "Domenico Modugno", "Tony Dallara", "Adriano Celentano"], "ans": 3, "cat": "italiano", "diff": 2, "expl": "Celentano cantò 24mila baci girato di spalle fino al cambio di ritmo, e il gesto fece scandalo. All'epoca ogni brano era proposto da due interpreti: l'altro era Little Tony."}, {"q": "Indovina chi. Primo indizio: nasce nel 1943 a Port Arthur, in Texas. Secondo: si impone al Monterey Pop Festival del 1967 come voce dei Big Brother and the Holding Company. Terzo: il suo album Pearl esce postumo nel 1971.", "opts": ["Grace Slick", "Janis Joplin", "Mama Cass", "Linda Ronstadt"], "ans": 1, "cat": "indovina", "diff": 2, "expl": "Janis Joplin morì a Los Angeles nell'ottobre 1970, a 27 anni, durante le registrazioni di Pearl. Dal disco uscì Me and Bobby McGee, scritta da Kris Kristofferson."}, {"q": "Quale etichetta indipendente pubblicò nel 1989 Bleach, il primo album dei Nirvana?", "opts": ["Sub Pop", "Touch and Go", "K Records", "SST Records"], "ans": 0, "cat": "generi", "diff": 2, "expl": "Sub Pop, fondata a Seattle da Bruce Pavitt e Jonathan Poneman, pubblicò anche i primi dischi di Soundgarden e Mudhoney e divenne il marchio del grunge. Per Nevermind i Nirvana passarono alla DGC."}, {"q": "Da una canzone di quale band presero il nome i Radiohead?", "opts": ["Talking Heads", "Joy Division", "The Smiths", "Echo & the Bunnymen"], "ans": 0, "cat": "band", "diff": 2, "expl": "Radio Head è un brano di True Stories, album e film del 1986 legato a David Byrne. Fino al 1991 il gruppo di Oxford si chiamava On a Friday."}, {"q": "Secondo la RIAA americana, quale fu il primo album a ottenere la certificazione di platino, introdotta nel 1976?", "opts": ["Wish You Were Here dei Pink Floyd", "Born to Run di Bruce Springsteen", "Their Greatest Hits 1971–1975 degli Eagles", "Frampton Comes Alive! di Peter Frampton"], "ans": 2, "cat": "leggende", "diff": 2, "expl": "La raccolta degli Eagles uscì il 17 febbraio 1976 e fu certificata platino il 24 febbraio, appena una settimana dopo. La RIAA aveva da poco affiancato il platino al disco d'oro."}, {"q": "Chi incise per prima Hound Dog, il brano reso celebre da Elvis Presley nel 1956?", "opts": ["LaVern Baker", "Etta James", "Sister Rosetta Tharpe", "Big Mama Thornton"], "ans": 3, "cat": "canzoni", "diff": 2, "expl": "Big Mama Thornton registrò Hound Dog nel 1952 e lo pubblicò l'anno seguente. Gli autori erano Jerry Leiber e Mike Stoller, poi firme di molti successi di Elvis."}, {"q": "Dove suonarono gli Oasis nell'agosto 1996, nei due concerti all'aperto più grandi della loro carriera?", "opts": ["Heaton Park", "Hyde Park", "Knebworth Park", "Wembley Stadium"], "ans": 2, "cat": "eventi", "diff": 2, "expl": "Gli Oasis suonarono a Knebworth, nell'Hertfordshire, il 10 e l'11 agosto 1996, con The Prodigy e Manic Street Preachers tra i gruppi di supporto. Entrambe le serate si chiusero con I Am the Walrus dei Beatles."}, {"q": "Da quale album è tratto questo brano?", "opts": ["Appetite for Destruction", "G N' R Lies", "Use Your Illusion II", "Use Your Illusion I"], "ans": 0, "cat": "ascolta", "diff": 2, "expl": "È Sweet Child O' Mine, dall'album d'esordio dei Guns N' Roses del 1987. Il celebre arpeggio iniziale nacque quasi per scherzo, come esercizio di riscaldamento di Slash durante una prova.", "audio": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a5/82/2d/a5822d67-2e65-fe95-511e-1f785d23e5cc/mzaf_8619467974951398014.plus.aac.p.m4a"}, {"q": "Prima della carriera solista, Francesco Renga è stato la voce di quale band?", "opts": ["Timoria", "Negrita", "Afterhours", "Marlene Kuntz"], "ans": 0, "cat": "italiano", "diff": 2, "expl": "Renga cantò nei Timoria di Omar Pedrini fino al 1998, quando lasciò il gruppo per divergenze artistiche. Da solista ha vinto il Festival di Sanremo 2005 con Angelo."}, {"q": "Quale frontman ideò nel 1991 il festival itinerante Lollapalooza?", "opts": ["Anthony Kiedis", "Trent Reznor", "Eddie Vedder", "Perry Farrell"], "ans": 3, "cat": "generi", "diff": 2, "expl": "Perry Farrell, voce dei Jane's Addiction, concepì Lollapalooza come tour d'addio della sua band, ispirandosi al festival di Reading. Dal 2005 il festival ha sede fissa al Grant Park di Chicago."}, {"q": "Chi prese il posto di John Frusciante nei Red Hot Chili Peppers dopo la sua uscita alla fine del 2009?", "opts": ["Jesse Tobias", "Arik Marshall", "Josh Klinghoffer", "Dave Navarro"], "ans": 2, "cat": "band", "diff": 2, "expl": "Klinghoffer, già turnista del gruppo, debuttò in studio con I'm with You del 2011. Nel dicembre 2019 Frusciante è rientrato nella band, come aveva già fatto nel 1998."}, {"q": "A quale cantautore rispondono polemicamente i Lynyrd Skynyrd in Sweet Home Alabama?", "opts": ["Randy Newman", "Neil Young", "Bob Dylan", "Stephen Stills"], "ans": 1, "cat": "canzoni", "diff": 2, "expl": "Il brano del 1974 replica a Southern Man e Alabama, in cui Neil Young criticava il razzismo del Sud. Nonostante la frecciata, Ronnie Van Zant era un suo grande estimatore."}, {"q": "Chi sedeva alla batteria quando i Led Zeppelin si riunirono alla O2 Arena di Londra, nel dicembre 2007?", "opts": ["Dave Grohl", "Tony Thompson", "Jason Bonham", "Phil Collins"], "ans": 2, "cat": "eventi", "diff": 2, "expl": "Il concerto in memoria di Ahmet Ertegun, fondatore della Atlantic, fu il primo set completo del gruppo dalla morte di John Bonham nel 1980. A Live Aid, nel 1985, alla batteria c'erano invece Phil Collins e Tony Thompson."}, {"q": "Indovina chi. Primo indizio: nasce a Sheffield nel 1986. Secondo: fonda i The Last Shadow Puppets con Miles Kane. Terzo: nel 2018 la sua band pubblica Tranquility Base Hotel & Casino.", "opts": ["Brandon Flowers", "Julian Casablancas", "Jarvis Cocker", "Alex Turner"], "ans": 3, "cat": "indovina", "diff": 2, "expl": "Alex Turner è voce e chitarra degli Arctic Monkeys, esplosi nel 2006 con Whatever People Say I Am, That's What I'm Not. Anche Jarvis Cocker dei Pulp è di Sheffield, ma è nato nel 1963."}, {"q": "Quale futuro divo del country cedette il suo posto sull'aereo al Big Bopper, la notte del 1959 in cui morì Buddy Holly?", "opts": ["Waylon Jennings", "Johnny Cash", "Merle Haggard", "Willie Nelson"], "ans": 0, "cat": "leggende", "diff": 2, "expl": "Jennings suonava il basso nella band di Holly e lasciò il posto a J.P. Richardson, malato di influenza. L'aereo precipitò in Iowa il 3 febbraio 1959, uccidendo anche Ritchie Valens."}, {"q": "Con quale gruppo Fabrizio De André fece il tour del 1978-79, da cui nacquero due album dal vivo?", "opts": ["Banco del Mutuo Soccorso", "New Trolls", "Quella Vecchia Locanda", "Premiata Forneria Marconi"], "ans": 3, "cat": "italiano", "diff": 2, "expl": "I concerti di Firenze e Bologna del gennaio 1979 confluirono in Fabrizio De André in concerto - Arrangiamenti PFM, seguito da un secondo volume nel 1980. Gli arrangiamenti rock trasformarono brani come Bocca di Rosa."}, {"q": "Il club Haçienda di Manchester era di proprietà della Factory Records e di quale band?", "opts": ["The Stone Roses", "Happy Mondays", "The Smiths", "New Order"], "ans": 3, "cat": "generi", "diff": 2, "expl": "Aperta nel 1982 in un ex magazzino di yacht, l'Haçienda divenne il cuore della scena Madchester e dell'acid house. Fu tenuta in vita a lungo dai proventi dei dischi dei New Order e chiuse nel 1997."}, {"q": "Quale band suona questo brano?", "opts": ["The Killers", "Kings of Leon", "Franz Ferdinand", "Kaiser Chiefs"], "ans": 0, "cat": "ascolta", "diff": 2, "expl": "È Mr. Brightside, primo singolo dei Killers di Las Vegas, contenuto nell'album d'esordio Hot Fuss del 2004. Brandon Flowers scrisse il testo dopo aver scoperto il tradimento di una fidanzata.", "audio": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5b/17/4e/5b174e80-1047-7214-1077-d822ba1f9520/mzaf_5975692497663881329.plus.aac.p.m4a"}, {"q": "Il nome dei Black Sabbath riprende il titolo di un film horror del 1963 di quale regista italiano?", "opts": ["Riccardo Freda", "Dario Argento", "Mario Bava", "Lucio Fulci"], "ans": 2, "cat": "band", "diff": 2, "expl": "Il film con Boris Karloff, uscito in Italia come I tre volti della paura, diede il titolo a un brano di Geezer Butler e poi alla band. Fino al 1969 il gruppo si chiamava Earth."}, {"q": "Quale chitarrista ospite suona la slide in Layla di Derek and the Dominos?", "opts": ["Duane Allman", "Dickey Betts", "Ry Cooder", "Mick Taylor"], "ans": 0, "cat": "canzoni", "diff": 2, "expl": "Duane Allman conobbe Eric Clapton durante le sessioni del 1970 a Miami e suonò in gran parte dell'album Layla and Other Assorted Love Songs. Morì in un incidente in moto nell'ottobre 1971."}, {"q": "In quale stadio si tenne Back to the Beginning, l'ultimo concerto di Ozzy Osbourne con i Black Sabbath, nel luglio 2025?", "opts": ["The Hawthorns", "Villa Park", "Wembley Stadium", "St Andrew's"], "ans": 1, "cat": "eventi", "diff": 2, "expl": "Il 5 luglio 2025 la formazione originale si riunì per l'ultima volta a Birmingham, con Ozzy seduto su un trono a causa del Parkinson. Ozzy è morto diciassette giorni dopo, a 76 anni."}, {"q": "Chi era la voce degli Area, la band di Arbeit macht frei?", "opts": ["Demetrio Stratos", "Aldo Tagliapietra", "Francesco Di Giacomo", "Bernardo Lanzetti"], "ans": 0, "cat": "italiano", "diff": 2, "expl": "Demetrio Stratos, nato ad Alessandria d'Egitto, usava la voce come uno strumento, sperimentando diplofonie e armonici. Morì a New York nel 1979, a 34 anni."}, {"q": "In quale strada di Manhattan si trovava il CBGB, il club simbolo del punk newyorkese?", "opts": ["Christopher Street", "St. Mark's Place", "Bleecker Street", "Bowery"], "ans": 3, "cat": "generi", "diff": 3, "expl": "Il CBGB aprì nel 1973 al 315 della Bowery e lanciò Ramones, Television e Patti Smith. La sigla stava per Country, BlueGrass and Blues, i generi che il proprietario Hilly Kristal voleva ospitare."}, {"q": "Di quale band fu cofondatore Josh Homme prima di dare vita ai Queens of the Stone Age?", "opts": ["Monster Magnet", "Fu Manchu", "Sleep", "Kyuss"], "ans": 3, "cat": "band", "diff": 3, "expl": "I Kyuss, nati a Palm Desert in California, furono pionieri dello stoner rock e si sciolsero nel 1995. Il nome Queens of the Stone Age era un soprannome dato ai Kyuss dal produttore Chris Goss."}, {"q": "Chi è la voce femminile che duetta con Mick Jagger in Gimme Shelter?", "opts": ["Darlene Love", "Merry Clayton", "Tina Turner", "Lisa Fischer"], "ans": 1, "cat": "canzoni", "diff": 3, "expl": "Merry Clayton fu chiamata a notte fonda dal produttore Jack Nitzsche e registrò la parte a Los Angeles nel 1969, con i bigodini in testa. Sul disco Let It Bleed il suo nome fu stampato per errore come Mary."}, {"q": "In quale stadio americano si tenne Live Aid, il 13 luglio 1985, in contemporanea con Wembley?", "opts": ["Al Rose Bowl di Pasadena", "Al JFK Stadium di Filadelfia", "Allo Shea Stadium di New York", "Al Soldier Field di Chicago"], "ans": 1, "cat": "eventi", "diff": 3, "expl": "Al JFK Stadium suonarono, tra gli altri, Bob Dylan, Madonna e i Led Zeppelin riuniti. Phil Collins si esibì in entrambe le città, attraversando l'Atlantico in Concorde."}, {"q": "Quale rocker, nel 1976, scavalcò il muro di Graceland nella speranza di incontrare Elvis?", "opts": ["John Mellencamp", "Southside Johnny", "Jackson Browne", "Bruce Springsteen"], "ans": 3, "cat": "leggende", "diff": 3, "expl": "Dopo un concerto a Memphis del tour di Born to Run, Springsteen arrivò a Graceland a notte fonda con Steven Van Zandt e scavalcò il muro, ma fu fermato dalla sicurezza. Elvis quella sera non era in casa."}, {"q": "Chi scrisse sul muro di Kurt Cobain la frase che diede il titolo a Smells Like Teen Spirit?", "opts": ["Tobi Vail", "Kim Gordon", "Courtney Love", "Kathleen Hanna"], "ans": 3, "cat": "canzoni", "diff": 3, "expl": "Nel 1990 Kathleen Hanna delle Bikini Kill scrisse che Kurt sapeva di Teen Spirit, il deodorante usato dalla fidanzata Tobi Vail. Cobain la prese per una frase rivoluzionaria, senza sapere che fosse un prodotto."}];
+// Formato: [{q:"...", opts:["A","B","C","D"], ans:0-3, cat:"categoria",
+//   diff:1-3 (opzionale, default 2 = media; 1=facile, 3=difficile — le domande
+//   più difficili hanno un malus tempo più leggero, vedi getTimeDecay),
+//   audio:"base64..." (opzionale)}, ...]
+
+// Immagini di sfondo per categoria (URL relativi a WebP esterni)
+const catBackgrounds = {"band": "/assets/backgrounds/musica_0.webp", "eventi": "/assets/backgrounds/musica_2.webp", "canzoni": "/assets/backgrounds/letteratura_0.webp", "generi": "/assets/backgrounds/attualita_1.webp", "italiano": "/assets/backgrounds/storia_0.webp", "leggende": "/assets/backgrounds/dituttounpo_0.webp", "indovina": "/assets/backgrounds/arte_0.webp", "ascolta": "/assets/backgrounds/cinema_2.webp"};
+// Formato: {"geografia":"/assets/backgrounds/geografia_0.webp", ...}
+
+// Musica di background (file esterno, servito dal CDN)
+const BGM_SRC = "/assets/bgm.mp3";
+// ============================================================
+
+const catColors = {
+    geografia:"#1a3a5c", tecnologia:"#0d3b2e", scienze:"#1b4d5c",
+    sport:"#5c2a0d", storia:"#4a3b1f", cibo:"#5c1a1a",
+    attualita:"#2a3545", matematica:"#1a2a1a", musica:"#3d1a4a",
+    cinema:"#3d0d0d", letteratura:"#3d2a1a", arte:"#2a2a4a",
+    inglese:"#1a1a4a", lingue:"#4a3a1a", anagrammi:"#2a3d1a",
+    dituttounpo:"#2a1a3d", lingua_italiana:"#1a3a5c", band:"#3d1a4a", eventi:"#5c2a0d", canzoni:"#3d2a1a", generi:"#2a3545", italiano:"#1a3a5c", leggende:"#2a1a3d", indovina:"#2a2a4a", ascolta:"#3d0d0d"
+};
+const catNames = {
+    geografia:"Geografia", tecnologia:"Tecnologia", scienze:"Scienze",
+    sport:"Sport", storia:"Storia", cibo:"Cibo e benessere",
+    attualita:"Attualità", matematica:"Matematica", musica:"Musica",
+    cinema:"Cinema", letteratura:"Letteratura", arte:"Arte",
+    inglese:"Inglese", lingue:"Lingue straniere", anagrammi:"Anagrammi",
+    dituttounpo:"Di tutto un po'", lingua_italiana:"Lingua italiana", band:"Rock History · Band e formazioni", eventi:"Rock History · Eventi e concerti storici", canzoni:"Rock History · Dietro le canzoni", generi:"Rock History · Generi e scene", italiano:"Rock History · Rock italiano", leggende:"Rock History · Leggende e aneddoti", indovina:"Rock History · Indovina chi", ascolta:"Rock History · Ascolta e rispondi"
+};
+
+(function() {
+'use strict';
+let playerName='', currentIndex=0, score=0, streak=0, maxStreak=0;
+let selectedOption=-1, answered=false;
+let timerInterval=null, timeLeft=20, startTime=0, results=[];
+let audioEl=null, audioStarted=false;
+let bgm=null, bgmMuted=false;
+
+// Raddoppio: 1 utilizzo per manche (blocco di 15 domande), attivabile
+// retroattivamente dopo aver visto l'esito della risposta.
+const MANCHE_SIZE=15;
+let raddoppioUsedPerManche=[];
+for(let i=0;i<Math.ceil(questions.length/MANCHE_SIZE);i++) raddoppioUsedPerManche.push(false);
+function getMancheIndex(i){ return Math.floor(i/MANCHE_SIZE); }
+
+const $ = id => document.getElementById(id);
+const nameOverlay=$('nameOverlay'), playerNameInput=$('playerNameInput'), startBtn=$('startBtn');
+const playerNameDisplay=$('playerNameDisplay'), introOverlay=$('introOverlay');
+const introCat=$('introCat'), introQ=$('introQ');
+const scoreDisplay=$('scoreDisplay'), streakDisplay=$('streakDisplay');
+const raddoppioDisplay=$('raddoppioDisplay'), timerFill=$('timerFill'), timerText=$('timerText');
+const bgmToggleBtn=$('bgmToggleBtn');
+const progressDisplay=$('progressDisplay'), questionCard=$('questionCard');
+const questionNumber=$('questionNumber'), questionCategory=$('questionCategory');
+const questionText=$('questionText'), optionsContainer=$('optionsContainer');
+const feedbackEl=$('feedback'), confirmBtn=$('confirmBtn'), raddoppioBtn=$('raddoppioBtn');
+const contestBtn=$('contestBtn'), contestArea=$('contestArea');
+const contestText=$('contestText'), saveContestBtn=$('saveContestBtn');
+const nextBtn=$('nextBtn'), summary=$('summary');
+const summaryStats=$('summaryStats'), summaryList=$('summaryList');
+const shareBtn=$('shareBtn'), saveFileBtn=$('saveBtn'), shareMsg=$('shareMsg');
+const audioPlayer=$('audioPlayer'), audioPlayBtn=$('audioPlayBtn');
+const audioBar=$('audioBar'), audioStatus=$('audioStatus');
+
+playerNameInput.addEventListener('input', function(){ startBtn.disabled = this.value.trim().length===0; });
+playerNameInput.addEventListener('keydown', function(e){ if(e.key==='Enter'&&this.value.trim()) startQuiz(); });
+startBtn.addEventListener('click', startQuiz);
+
+function startQuiz(){
+    playerName=playerNameInput.value.trim(); if(!playerName)return;
+    playerNameDisplay.textContent=playerName; nameOverlay.classList.add('hidden');
+    // Start background music
+    if(BGM_SRC && !bgm){
+        bgm=new Audio(BGM_SRC); bgm.loop=true; bgm.volume=0.3; bgm.muted=bgmMuted;
+        bgm.play().catch(function(){});
+    }
+    showIntro();
+}
+
+bgmToggleBtn.addEventListener('click', function(){
+    bgmMuted=!bgmMuted;
+    if(bgm) bgm.muted=bgmMuted;
+    bgmToggleBtn.textContent=bgmMuted?'🔇':'🔊';
+    bgmToggleBtn.setAttribute('aria-label', bgmMuted?'Attiva musica':'Disattiva musica');
+});
+
+function showIntro(){
+    const q=questions[currentIndex];
+    introCat.textContent=catNames[q.cat]||q.cat;
+    introQ.textContent=q.q;
+    // Set category background
+    const bg=catBackgrounds[q.cat];
+    if(bg){ introOverlay.style.backgroundImage='url('+bg+')'; introOverlay.style.background=''; introOverlay.style.backgroundSize='cover'; introOverlay.style.backgroundPosition='center'; introOverlay.style.backgroundImage='linear-gradient(rgba(15,25,35,0.3),rgba(15,25,35,0.3)),url('+bg+')'; }
+    else { introOverlay.style.backgroundImage='none'; introOverlay.style.background='#0f1923'; }
+    introOverlay.classList.remove('hidden');
+}
+introOverlay.addEventListener('click', function(){ introOverlay.classList.add('hidden'); showQuestion(); });
+
+function showQuestion(){
+    const q=questions[currentIndex];
+    const hasAudio=!!q.audio;
+    const timer=hasAudio?QUIZ_META.timerAudio:QUIZ_META.timerDefault;
+
+    questionNumber.textContent='Domanda '+(currentIndex+1)+' di '+questions.length;
+    questionCategory.textContent=catNames[q.cat]||q.cat;
+    questionCategory.style.background=catColors[q.cat]||'#333';
+    questionText.textContent=q.q;
+    progressDisplay.textContent=(currentIndex+1)+' / '+questions.length;
+
+    // Audio
+    if(hasAudio){
+        if(bgm) bgm.pause(); // Pause BGM during audio questions
+        audioPlayer.style.display='';
+        audioStarted=false;
+        audioStatus.textContent='Premi ▶ per ascoltare';
+        audioBar.style.width='0%';
+        setAudioBtn(false);
+        startTime=Date.now();
+        audioEl=new Audio(/^(data:|https?:)/.test(q.audio)?q.audio:'data:audio/mp3;base64,'+q.audio);
+        audioEl.addEventListener('timeupdate',function(){ if(this.duration) audioBar.style.width=(this.currentTime/this.duration*100)+'%'; });
+        audioEl.addEventListener('ended',function(){ if(this===audioEl){ audioStatus.textContent='Fine spezzone'; setAudioBtn(false); } });
+        audioEl.addEventListener('error',function(){ if(this===audioEl) audioUnavailable(); });
+    } else {
+        audioPlayer.style.display='none';
+        audioEl=null;
+    }
+
+    optionsContainer.innerHTML='';
+    // Question image (e.g. art questions with a painting)
+    const imgContainer = document.getElementById('questionImage');
+    if(q.img){
+        if(!imgContainer){ const d=document.createElement('div'); d.id='questionImage'; d.style.cssText='text-align:center;margin-bottom:16px;'; questionText.after(d); }
+        document.getElementById('questionImage').innerHTML='<img src="'+q.img+'" style="max-width:100%;max-height:300px;border-radius:10px;" alt="Immagine domanda">';
+    } else if(imgContainer){ imgContainer.innerHTML=''; }
+    // Hide credit from previous question
+    const creditEl = document.getElementById('imgCredit');
+    if(creditEl) creditEl.style.display='none';
+
+    q.opts.forEach(function(opt,i){
+        const btn=document.createElement('button');
+        btn.className='option-btn'; btn.textContent=opt;
+        btn.setAttribute('role','radio'); btn.setAttribute('aria-checked','false');
+        btn.addEventListener('click',function(){ selectOption(i); });
+        optionsContainer.appendChild(btn);
+    });
+
+    selectedOption=-1; answered=false;
+    confirmBtn.disabled=true; confirmBtn.style.display='';
+    nextBtn.style.display='none'; contestBtn.style.display='none';
+    contestArea.classList.remove('visible'); contestText.value='';
+    feedbackEl.classList.remove('visible','correct-fb','wrong-fb'); feedbackEl.innerHTML='';
+    var eb=document.getElementById('explanationBox');if(eb){eb.style.display='none';eb.textContent='';}
+    raddoppioBtn.style.display='none'; raddoppioBtn.disabled=false;
+    const mIdx=getMancheIndex(currentIndex);
+    raddoppioDisplay.textContent=raddoppioUsedPerManche[mIdx]?'🔁 raddoppio usato in questa manche':'🔁 raddoppio disponibile';
+
+    if(hasAudio){ timerText.textContent='▶'; timerFill.style.width='100%'; timerFill.className='timer-fill'; playAudio(); }
+    else { startTimer(timer); }
+}
+
+// Audio: parte dal click che apre la domanda; se il browser blocca l'autoplay
+// resta il pulsante. Il timer parte una sola volta e non si ferma con la pausa.
+const AUDIO_ICON_PLAY='<svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>';
+const AUDIO_ICON_PAUSE='<svg viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18"/><rect x="14" y="3" width="5" height="18"/></svg>';
+function setAudioBtn(playing){
+    audioPlayBtn.innerHTML=playing?AUDIO_ICON_PAUSE:AUDIO_ICON_PLAY;
+    audioPlayBtn.setAttribute('aria-label',playing?'Metti in pausa':'Riproduci audio');
+}
+function startAudioTimer(){
+    if(audioStarted) return;
+    audioStarted=true; startTimer(QUIZ_META.timerAudio);
+}
+function audioUnavailable(){
+    audioStatus.textContent='Audio non disponibile'; setAudioBtn(false);
+    if(!answered) startAudioTimer();
+}
+function playAudio(){
+    const el=audioEl; if(!el) return;
+    el.play().then(function(){
+        if(el!==audioEl) return;
+        if(answered){ el.pause(); return; }
+        audioStatus.textContent='In riproduzione...'; setAudioBtn(true);
+        startAudioTimer();
+    }).catch(function(e){
+        if(el!==audioEl||answered) return;
+        if(e&&e.name==='NotAllowedError') audioStatus.textContent='Premi ▶ per ascoltare';
+        else if(e&&e.name!=='AbortError') audioUnavailable();
+    });
+}
+audioPlayBtn.addEventListener('click',function(){
+    if(!audioEl||answered) return;
+    if(audioEl.paused) playAudio();
+    else { audioEl.pause(); audioStatus.textContent='In pausa'; setAudioBtn(false); }
+});
+function startTimer(duration){
+    timeLeft=duration; startTime=Date.now();
+    timerFill.style.width='100%'; timerFill.className='timer-fill'; timerText.textContent=duration+'s';
+    if(timerInterval) clearInterval(timerInterval);
+    timerInterval=setInterval(function(){
+        const elapsed=(Date.now()-startTime)/1000;
+        timeLeft=Math.max(0,duration-elapsed);
+        timerFill.style.width=(timeLeft/duration*100)+'%';
+        timerText.textContent=Math.ceil(timeLeft)+'s';
+        if(timeLeft<=5) timerFill.className='timer-fill danger';
+        else if(timeLeft<=10) timerFill.className='timer-fill warning';
+        else timerFill.className='timer-fill';
+        if(timeLeft<=0){ clearInterval(timerInterval); timerInterval=null; handleTimeout(); }
+    },100);
+}
+function stopTimer(){ if(timerInterval){clearInterval(timerInterval);timerInterval=null;} }
+
+function selectOption(i){ if(answered)return; selectedOption=i;
+    optionsContainer.querySelectorAll('.option-btn').forEach(function(b,j){
+        b.classList.toggle('selected',j===i); b.setAttribute('aria-checked',j===i?'true':'false');
+    }); confirmBtn.disabled=false; }
+
+confirmBtn.addEventListener('click',function(){ if(answered||selectedOption<0)return; stopTimer(); processAnswer(selectedOption); });
+function handleTimeout(){ if(answered)return; processAnswer(-1); }
+
+function getPenalty(){ if(score<0)return 25; if(score<=1000)return 75; if(score<=3000)return 150; return 300; }
+
+// Streak: bonus fissi a 3/5/7, poi un bonus crescente ogni 3 risposte
+// consecutive in più (10, 13, 16...), per premiare anche le serie lunghe
+// possibili su un quiz da 45 domande. Cap a +600 per non far esplodere il punteggio.
+function getStreakBonus(s){
+    if(s===3) return 50;
+    if(s===5) return 100;
+    if(s===7) return 200;
+    if(s>=10 && (s-7)%3===0){
+        const tier=(s-7)/3;
+        return Math.min(200+tier*100, 600);
+    }
+    return 0;
+}
+
+// Malus tempo sulle risposte corrette: quanto scende il punteggio da 300
+// (risposta immediata) al minimo, in base alla difficoltà della domanda.
+// Le domande più difficili hanno un malus più leggero (floor più alto).
+function getTimeDecay(diff){
+    if(diff===1) return 200; // facile: 300 -> 100
+    if(diff===3) return 100; // difficile: 300 -> 200
+    return 150;              // media / non specificata: 300 -> 150
+}
+
+function processAnswer(chosen){
+    answered=true;
+    if(audioEl){ audioEl.pause(); setAudioBtn(false); audioStatus.textContent='Audio fermato'; }
+    const q=questions[currentIndex], correct=q.ans;
+    const elapsed=(Date.now()-startTime)/1000;
+    const hasAudio=!!q.audio;
+    const maxTime=hasAudio?QUIZ_META.timerAudio:QUIZ_META.timerDefault;
+    const timeUsed=Math.min(elapsed,maxTime);
+    const isCorrect=chosen===correct, isTimeout=chosen===-1;
+
+    optionsContainer.querySelectorAll('.option-btn').forEach(function(b,i){
+        b.classList.add('disabled');
+        if(i===correct) b.classList.add('correct');
+        if(i===chosen&&!isCorrect) b.classList.add('wrong');
+    });
+
+    let pointsChange=0, streakBonus=0, fbText='';
+    if(isCorrect){
+        const decay=getTimeDecay(q.diff);
+        pointsChange=Math.max(300-decay,Math.round(300-(timeUsed/maxTime)*decay));
+        streak++; if(streak>maxStreak) maxStreak=streak;
+        streakBonus=getStreakBonus(streak);
+        score+=pointsChange+streakBonus;
+        fbText='✓ Corretto!<span class="points-change">+'+pointsChange+'</span>';
+        if(streakBonus>0) fbText+='<span class="streak-bonus">+'+streakBonus+' streak!</span>';
+        feedbackEl.className='feedback visible correct-fb';
+    } else {
+        const penalty=getPenalty();
+        pointsChange=-penalty; score+=pointsChange; streak=0;
+        fbText=isTimeout?'⏱ Tempo scaduto!':'✗ Sbagliato!';
+        fbText+='<span class="points-change">'+pointsChange+'</span>';
+        fbText+='<br><small>Corretta: '+q.opts[correct]+'</small>';
+        feedbackEl.className='feedback visible wrong-fb';
+    }
+    feedbackEl.innerHTML=fbText;
+    scoreDisplay.textContent=score+' punti';
+    streakDisplay.textContent=streak>=2?'🔥'+streak:'';
+    confirmBtn.style.display='none';
+    nextBtn.style.display=''; contestBtn.style.display='';
+
+    const mIdx=getMancheIndex(currentIndex);
+    raddoppioBtn.style.display=(isCorrect && !raddoppioUsedPerManche[mIdx])?'':'none';
+
+    // Show Unsplash credit after answer (if present)
+    if(q.credit){
+        let creditEl=document.getElementById('imgCredit');
+        if(!creditEl){ creditEl=document.createElement('div'); creditEl.id='imgCredit'; creditEl.style.cssText='text-align:center;font-size:0.7rem;color:#8899aa;margin-top:8px;'; const imgC=document.getElementById('questionImage'); if(imgC) imgC.after(creditEl); else questionText.after(creditEl); }
+        creditEl.innerHTML='📷 Photo by <a href="'+esc(q.credit.profile)+'" target="_blank" rel="noopener" style="color:#4fc3f7">'+esc(q.credit.name)+'</a> on <a href="'+esc(q.credit.url)+'" target="_blank" rel="noopener" style="color:#4fc3f7">Unsplash</a>';
+        creditEl.style.display='block';
+    }
+
+    results.push({index:currentIndex,question:q.q,category:q.cat,options:q.opts,correct,chosen,isCorrect,isTimeout,points:pointsChange,streakBonus,doubled:false,timeUsed,contest:''});
+}
+
+raddoppioBtn.addEventListener('click',function(){
+    if(!answered||raddoppioBtn.disabled) return;
+    const mIdx=getMancheIndex(currentIndex);
+    if(raddoppioUsedPerManche[mIdx]) return;
+    const r=results[results.length-1];
+    if(!r||!r.isCorrect||r.doubled) return;
+    const extra=r.points;
+    score+=extra; r.points+=extra; r.doubled=true;
+    raddoppioUsedPerManche[mIdx]=true;
+    scoreDisplay.textContent=score+' punti';
+    raddoppioDisplay.textContent='🔁 raddoppio usato in questa manche';
+    raddoppioBtn.disabled=true; raddoppioBtn.style.display='none';
+    feedbackEl.innerHTML+='<span class="streak-bonus">🔁 raddoppiato! +'+extra+'</span>';
+});
+
+contestBtn.addEventListener('click',function(){ contestArea.classList.toggle('visible'); });
+saveContestBtn.addEventListener('click',function(){ const t=contestText.value.trim(); if(t&&results.length>0) results[results.length-1].contest=t; contestArea.classList.remove('visible'); });
+
+nextBtn.addEventListener('click',function(){ if(audioEl){audioEl.pause();audioEl=null;} if(bgm&&bgm.paused) bgm.play().catch(function(){}); currentIndex++; if(currentIndex>=questions.length){ if(bgm){bgm.pause();bgm=null;} doUpload(true); showSummary(); } else showIntro(); });
+function showSummary(){
+    questionCard.style.display='none'; $('scoreBar').style.display='none'; summary.classList.add('visible');
+    const tot=results.length, corr=results.filter(r=>r.isCorrect).length;
+    const avgT=(results.reduce((s,r)=>s+r.timeUsed,0)/tot).toFixed(1);
+    summaryStats.innerHTML='<div class="stat-card"><div class="stat-value">'+score+'</div><div class="stat-label">Punteggio</div></div>'+
+        '<div class="stat-card"><div class="stat-value">'+corr+'/'+tot+'</div><div class="stat-label">Corrette</div></div>'+
+        '<div class="stat-card"><div class="stat-value">'+Math.round(corr/tot*100)+'%</div><div class="stat-label">Percentuale</div></div>'+
+        '<div class="stat-card"><div class="stat-value">'+maxStreak+'</div><div class="stat-label">Max Streak</div></div>'+
+        '<div class="stat-card"><div class="stat-value">'+avgT+'s</div><div class="stat-label">Tempo medio</div></div>';
+    let html='';
+    results.forEach(function(r,i){
+        const sc=r.isCorrect?'correct-r':'wrong-r';
+        const st=r.isCorrect?'✓ Corretto':(r.isTimeout?'⏱ Timeout':'✗ Sbagliato');
+        const pts=r.points>=0?'+'+r.points:''+r.points;
+        const bon=r.streakBonus>0?' (+'+r.streakBonus+' streak)':'';
+        const mult=r.doubled?' [🔁x2]':'';
+        const cont=r.contest?'<div class="q-contest">📝 '+esc(r.contest)+'</div>':'';
+        html+='<div class="summary-item" data-idx="'+i+'"><div class="q-head"><span class="q-num">#'+(i+1)+' - '+(catNames[r.category]||r.category)+'</span><span class="q-time">'+r.timeUsed.toFixed(1)+'s</span></div>'+
+            '<div class="q-result '+sc+'">'+st+' '+pts+bon+mult+'</div>'+
+            '<div class="q-explanation" id="exp-'+i+'"><strong>Domanda:</strong> '+esc(r.question)+'<br><strong>Corretta:</strong> '+esc(r.options[r.correct])+'<br>'+
+            (r.chosen>=0&&!r.isCorrect?'<strong>Tua:</strong> '+esc(r.options[r.chosen])+'<br>':'')+
+            '</div>'+cont+'</div>';
+    });
+    summaryList.innerHTML=html;
+    summaryList.addEventListener('click',function(e){ const item=e.target.closest('.summary-item'); if(!item)return; const exp=$('exp-'+item.dataset.idx); if(exp) exp.classList.toggle('visible'); });
+}
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+shareBtn.addEventListener('click',function(){
+    const corr=results.filter(r=>r.isCorrect).length;
+    let t='🎯 QUIZZONE — '+QUIZ_META.title+'\n👤 '+playerName+'\n🏆 '+score+' punti\n✅ '+corr+'/'+questions.length+'\n🔥 Max streak: '+maxStreak+'\n\n';
+    results.forEach(function(r,i){
+        const ic=r.isCorrect?'✅':(r.isTimeout?'⏱️':'❌');
+        const pts=r.points>=0?'+'+r.points:''+r.points;
+        const bon=r.streakBonus>0?' (+'+r.streakBonus+')':'';
+        const mult=r.doubled?' [🔁x2]':'';
+        t+=ic+' #'+(i+1)+' '+(catNames[r.category]||r.category)+' — '+pts+bon+mult+' ('+r.timeUsed.toFixed(1)+'s)\n';
+        if(r.contest) t+='   📝 '+r.contest+'\n';
+    });
+    navigator.clipboard.writeText(t).then(()=>{shareMsg.classList.add('visible');setTimeout(()=>shareMsg.classList.remove('visible'),3000);}).catch(()=>{
+        const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+        shareMsg.classList.add('visible');setTimeout(()=>shareMsg.classList.remove('visible'),3000);
+    });
+});
+
+saveFileBtn.addEventListener('click',function(){
+    const corr=results.filter(r=>r.isCorrect).length;
+    let t='QUIZZONE — '+QUIZ_META.title+'\nGiocatore: '+playerName+'\nPunteggio: '+score+'\nCorrette: '+corr+'/'+questions.length+'\nMax streak: '+maxStreak+'\n'+'='.repeat(50)+'\n\n';
+    results.forEach(function(r,i){
+        const st=r.isCorrect?'CORRETTO':(r.isTimeout?'TIMEOUT':'SBAGLIATO');
+        const pts=r.points>=0?'+'+r.points:''+r.points;
+        t+='#'+(i+1)+' ['+( catNames[r.category]||r.category)+'] '+st+' '+pts;
+        if(r.streakBonus>0) t+=' (+'+r.streakBonus+' streak)';
+        if(r.doubled) t+=' [🔁x2]';
+        t+=' ('+r.timeUsed.toFixed(1)+'s)\n  Q: '+r.question+'\n  Corretta: '+r.options[r.correct]+'\n';
+        if(r.chosen>=0&&!r.isCorrect) t+='  Tua: '+r.options[r.chosen]+'\n';
+        if(r.contest) t+='  CONTESTAZIONE: '+r.contest+'\n';
+        t+='\n';
+    });
+    const blob=new Blob([t],{type:'text/plain;charset=utf-8'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=QUIZ_META.filename+'_'+playerName.replace(/\s+/g,'_')+'.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+});
+
+// ============================================================
+// UPLOAD RISULTATI VIA CLOUDFLARE WORKER + D1 (dual-write)
+// Caricamento automatico e silenzioso a fine quiz, prima del riepilogo, per
+// qualunque nome: un giocatore nuovo si registra da solo. Il bottone compare
+// solo se il salvataggio su D1 fallisce e ritenta solo gli invii falliti, con
+// lo stesso uploadId (D1 e' idempotente). Il worker GitHub e' best-effort.
+const WORKER_URL='https://quiz-results.kerberozzo89.workers.dev';
+const D1_URL='https://skars-1.pages.dev/api/results';
+const uploadBtn=$('uploadBtn'),uploadMsg=$('uploadMsg');
+uploadBtn.style.display='none';
+let uploadDone=false,uploadInCorso=false,uploadDati=null;
+const inviati={worker:false,d1:false};
+function preparaUpload(){
+  if(uploadDati)return uploadDati;
+  const corr=results.filter(r=>r.isCorrect).length;
+  const avgTime=(results.reduce((s,r)=>s+r.timeUsed,0)/results.length).toFixed(1);
+  const now=new Date(),ts=now.toISOString();
+  const dp=now.getFullYear()+('0'+(now.getMonth()+1)).slice(-2)+('0'+now.getDate()).slice(-2)+'_'+('0'+now.getHours()).slice(-2)+('0'+now.getMinutes()).slice(-2)+('0'+now.getSeconds()).slice(-2);
+  const pName=playerName.trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+  const tsCompact=now.getUTCFullYear()+('0'+(now.getUTCMonth()+1)).slice(-2)+('0'+now.getUTCDate()).slice(-2)+'T'+('0'+now.getUTCHours()).slice(-2)+('0'+now.getUTCMinutes()).slice(-2)+('0'+now.getUTCSeconds()).slice(-2)+'Z';
+  const uploadId=QUIZ_META.filename+'_'+pName+'_'+tsCompact;
+  const resultsArr=results.map(function(r){return{question:r.question,category:r.category,correct:r.isCorrect,timeout:r.isTimeout,points:r.points,streakBonus:r.streakBonus,doubled:r.doubled,timeUsed:parseFloat(r.timeUsed.toFixed(1)),chosenOption:r.chosen>=0?r.options[r.chosen]:null,correctOption:Array.isArray(r.correct)?r.correct.map(function(c){return r.options[c]}).join(' / '):r.options[r.correct],contest:r.contest||null}});
+  const payload={quizId:QUIZ_META.filename,quizTitle:QUIZ_META.title,playerName:playerName,timestamp:ts,score:score,correct:corr,total:questions.length,percentage:Math.round(corr/questions.length*100),maxStreak:maxStreak,avgTime:parseFloat(avgTime),raddoppioStats:{usedCount:raddoppioUsedPerManche.filter(Boolean).length,totalManche:raddoppioUsedPerManche.length},results:resultsArr};
+  const filePath='stats/results/'+QUIZ_META.filename+'_'+pName+'_'+dp+'.json';
+  uploadDati={worker:{filePath:filePath,payload:payload,commitMessage:'Risultati: '+playerName+' - '+QUIZ_META.title},d1:{uploadId:uploadId,quizId:QUIZ_META.filename,quizTitle:QUIZ_META.title,playerName:playerName,timestamp:ts,score:score,correct:corr,total:questions.length,percentage:Math.round(corr/questions.length*100),maxStreak:maxStreak,avgTime:parseFloat(avgTime),raddoppioStats:{usedCount:raddoppioUsedPerManche.filter(Boolean).length,totalManche:raddoppioUsedPerManche.length},results:resultsArr}};
+  return uploadDati;
+}
+function invia(dest,url,body){
+  const opts={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+  let p;try{p=fetch(url,Object.assign({keepalive:true},opts));}catch(e){p=fetch(url,opts);}
+  return p.then(function(r){return r.json()}).then(function(d){if(!d.success)throw new Error(d.error||'Errore');inviati[dest]=true;}).catch(function(e){console.warn('[upload '+dest+']',e.message)});
+}
+function doUpload(silenzioso){
+  if(uploadDone||uploadInCorso||!playerName.trim())return;
+  uploadInCorso=true;
+  const dati=preparaUpload();
+  if(!silenzioso){uploadBtn.disabled=true;uploadBtn.textContent='Caricamento...';uploadMsg.className='upload-msg';uploadMsg.textContent='';}
+  const attesi=[];
+  if(!inviati.worker)attesi.push(invia('worker',WORKER_URL,dati.worker));
+  if(!inviati.d1)attesi.push(invia('d1',D1_URL,dati.d1));
+  Promise.all(attesi).then(function(){
+    uploadInCorso=false;
+    if(inviati.d1){uploadDone=true;uploadBtn.style.display='none';if(!silenzioso){uploadMsg.textContent='Risultati caricati!';uploadMsg.className='upload-msg visible success';}return;}
+    uploadBtn.style.display='';uploadBtn.disabled=false;uploadBtn.textContent='☁️ Riprova a caricare i risultati';
+    if(!silenzioso){uploadMsg.textContent='Caricamento non riuscito, riprova.';uploadMsg.className='upload-msg visible error';}
+  });
+}
+uploadBtn.addEventListener('click',function(){doUpload(false)});
+
+})();
+</script>
+</body>
+</html>
