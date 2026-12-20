@@ -662,6 +662,60 @@ def check_questions_json(js, cfg, rep):
     else:
         rep.passed("ANTI_REGALO", "nessun pattern strutturale regalo rilevato")
 
+    check_numerici_estremi(questions, rep)
+
+
+def _valore_numerico(opzione):
+    """Restituisce il valore se l'opzione contiene esattamente un numero, altrimenti None."""
+    trovati = re.findall(r'\d[\d.,]*', str(opzione))
+    if len(trovati) != 1:
+        return None
+    s = trovati[0].rstrip('.,')
+    if re.fullmatch(r'\d{1,3}(\.\d{3})+', s):
+        s = s.replace('.', '')
+    s = s.replace(',', '.')
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def check_numerici_estremi(questions, rep):
+    """Opzioni tutte numeriche: la corretta non deve stare sistematicamente
+    nelle due posizioni centrali dell'ordinamento per valore (pattern
+    sfruttato dai giocatori fino a P44), né sistematicamente agli estremi.
+    FAIL se, con almeno 4 domande numeriche, gli estremi sono fuori dal
+    35-65%, o se con almeno 3 estremi sono tutti minimi o tutti massimi."""
+    centrali, estremi, minimi, massimi = [], [], [], []
+    for i, q in enumerate(questions, start=1):
+        opts = q.get("opts") or q.get("options") or q.get("answers") or q.get("choices")
+        ans_val = q.get("ans")
+        if not isinstance(opts, list) or len(opts) != 4 or not isinstance(ans_val, int):
+            continue
+        valori = [_valore_numerico(o) for o in opts]
+        if None in valori or len(set(valori)) != 4:
+            continue
+        rango = sorted(valori).index(valori[ans_val])
+        (estremi if rango in (0, 3) else centrali).append(i)
+        if rango == 0:
+            minimi.append(i)
+        elif rango == 3:
+            massimi.append(i)
+    n = len(centrali) + len(estremi)
+    if n == 0:
+        return
+    quota = len(estremi) / n
+    dettaglio = (f"{len(estremi)}/{n} corrette agli estremi ({quota:.0%}) — "
+                 f"centrali: {centrali}, minimi: {minimi}, massimi: {massimi}")
+    if n >= 4 and not (0.35 <= quota <= 0.65):
+        rep.err("NUMERICI_ESTREMI", dettaglio + " — attesi 35-65%: riposizionare "
+                "i distrattori (vedi quizzone-01, opzioni numeriche)")
+    elif len(estremi) >= 3 and (not minimi or not massimi):
+        rep.err("NUMERICI_ESTREMI", dettaglio + " — estremi tutti dallo stesso "
+                "lato: alternare minimi e massimi (vedi quizzone-01, opzioni numeriche)")
+    else:
+        rep.passed("NUMERICI_ESTREMI", dettaglio)
+
 
 def check_cat_backgrounds(js, rep):
     """Verifica che catBackgrounds sia un JSON valido (check migrato dal vecchio)."""
