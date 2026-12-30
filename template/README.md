@@ -79,6 +79,7 @@ geografia, tecnologia, scienze, sport, storia, cibo, attualita, matematica, musi
 ## Timer
 
 - Default: 20 secondi
+- Indovina chi: 60 secondi, un indizio automatico ogni 10
 - Domande con audio: 30 secondi (parte quando si preme play)
 
 ## Workflow per generare una puntata

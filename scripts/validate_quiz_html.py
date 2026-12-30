@@ -688,6 +688,12 @@ def check_indizi(questions, js, placeholders, rep):
             elif "img" in x and (not str(x["img"]).strip()
                                  or any(p in str(x["img"]).lower() for p in placeholders)):
                 problemi.append(f"D{i}: indizio {k} con img vuota o placeholder")
+    if n and supportati:
+        tempi = [re.search(rf"\b{c}\s*:\s*(\d+)", js) for c in ("timerIndizi", "indizioOgni")]
+        if not all(tempi):
+            problemi.append("timerIndizi o indizioOgni assenti da QUIZ_META")
+        elif int(tempi[1].group(1)) * 4 >= int(tempi[0].group(1)):
+            problemi.append("con questi tempi il quinto indizio automatico non esce prima della fine del timer")
     if n and not supportati:
         problemi.append("campo `indizi` presente ma il template della puntata non lo gestisce")
     if in_chiaro and supportati:

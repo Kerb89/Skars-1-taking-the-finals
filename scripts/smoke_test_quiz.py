@@ -12,7 +12,7 @@ NON può garantire:
      INTERCETTATA (non inviata davvero), con payload JSON valido e
      tutti i campi obbligatori (incluso `contest` NON null)
   5. Zero errori in console durante l'intero flusso
-  6. Indovina chi: un indizio all'apertura, uno per click, testo e immagini degli
+  6. Indovina chi: un indizio all'apertura, uno per click o in automatico, testo e immagini degli
      altri assenti dal DOM, pulsante disattivato alla fine e dopo la risposta
 
 USO:
@@ -310,7 +310,10 @@ def main():
 
         def verifica_indizi(num, indizi, ordine):
             """Prima domanda (e poi una sì e una no): 5 indizi a click. Le altre: tastiera,
-            poi si risponde con 3 indizi su 5 rivelati."""
+            uscita automatica, poi si risponde con 4 indizi su 5 rivelati."""
+            tempo = page.evaluate("[parseInt(document.querySelector('#timerText').textContent), QUIZ_META.timerIndizi]")
+            if not tempo[1] - 5 <= tempo[0] <= tempo[1]:
+                indizi_errori.append(f"INDIZI: D{num} timer a {tempo[0]}s, atteso {tempo[1]}s")
             controlla_indizi(num, indizi, 1)  # apertura = anche azzeramento dalla precedente
             if ordine % 2 == 0:
                 for attesi in range(2, len(indizi) + 1):
@@ -322,6 +325,11 @@ def main():
                 for attesi, tasto in ((2, "ArrowRight"), (3, "Space")):
                     page.keyboard.press(tasto)
                     controlla_indizi(num, indizi, attesi)
+                # Uscita automatica: attesa accorciata a 1s solo per il test
+                ogni = page.evaluate("() => { const v = QUIZ_META.indizioOgni; QUIZ_META.indizioOgni = 1; return v; }")
+                page.wait_for_timeout(1400)
+                page.evaluate("v => { QUIZ_META.indizioOgni = v; }", ogni)
+                controlla_indizi(num, indizi, 4)
 
         # ---- 3. Attraversa il quiz simulando risposte ------------------------
         # Il flusso reale: overlay intro (click) → opzioni visibili → click opzione
@@ -430,10 +438,10 @@ def main():
             if indizi_visti != n_indizi:
                 errori.append(f"INDIZI: controllati {indizi_visti} Indovina chi su {n_indizi}")
             elif n_indizi and not indizi_errori:
-                print(f"  OK    INDIZI: {n_indizi} Indovina chi: apertura, click, tastiera, "
+                print(f"  OK    INDIZI: {n_indizi} Indovina chi: apertura, click, tastiera, automatico, "
                       "anti-sbirciata, blocco del pulsante e azzeramento")
             if n_indizi == 1:
-                print("  WARN  INDIZI: un solo Indovina chi, tastiera e risposta anticipata non provate")
+                print("  WARN  INDIZI: un solo Indovina chi, tastiera, uscita automatica e risposta anticipata non provate")
             if risposte_date == 0:
                 errori.append("ATTRAVERSAMENTO: nessuna opzione cliccabile dopo lo start")
             if not contest_eseguita:

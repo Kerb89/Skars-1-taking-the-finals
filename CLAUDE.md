@@ -98,8 +98,10 @@ In corso, non contrattualizzata in steering dedicata:
   identico al `.md` (`testoDomanda()` nel template).
 - **Meccanica**: il primo indizio è visibile all'apertura, gli altri 4 slot
   sono oscurati. "Prossimo indizio" (o spazio / →) ne rivela uno per volta,
-  con contatore "Indizio N di 5". Nessun timer sugli indizi: resta solo quello
-  della domanda (20s). Alla risposta il pulsante si disattiva e compaiono tutti.
+  con contatore "Indizio N di 5". Se nessuno lo preme, il successivo esce da
+  solo 10s dopo l'ultimo (`QUIZ_META.indizioOgni`). Il timer della domanda è di
+  60s (`QUIZ_META.timerIndizi`), anche per il calcolo dei punti. Alla risposta
+  il pulsante si disattiva e compaiono tutti.
 - **Anti-sbirciata**: testo e immagini non rivelati non stanno nel DOM e non
   vengono caricati. Per questo lo script della puntata si rimuove dal DOM
   all'avvio (`document.currentScript.remove()`): non toglierlo.

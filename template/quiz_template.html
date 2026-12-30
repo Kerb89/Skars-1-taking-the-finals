@@ -262,7 +262,9 @@ const QUIZ_META = {
     title: "{{PUNTATA_TITLE}}",
     filename: "{{FILENAME}}",
     timerDefault: 20,
-    timerAudio: 30
+    timerAudio: 30,
+    timerIndizi: 60,   // Indovina chi
+    indizioOgni: 10    // secondi dall'ultimo indizio al successivo automatico
 };
 
 const questions = {{QUESTIONS_JSON}};
@@ -303,6 +305,7 @@ document.currentScript.remove();
 
 (function() {
 'use strict';
+function durataTimer(q){ return q.audio?QUIZ_META.timerAudio:q.indizi?QUIZ_META.timerIndizi:QUIZ_META.timerDefault; }
 let playerName='', currentIndex=0, score=0, streak=0, maxStreak=0;
 let selectedOption=-1, answered=false;
 let timerInterval=null, timeLeft=20, startTime=0, results=[];
@@ -374,7 +377,7 @@ introOverlay.addEventListener('click', function(){ introOverlay.classList.add('h
 function showQuestion(){
     const q=questions[currentIndex];
     const hasAudio=!!q.audio;
-    const timer=hasAudio?QUIZ_META.timerAudio:QUIZ_META.timerDefault;
+    const timer=durataTimer(q);
 
     questionNumber.textContent='Domanda '+(currentIndex+1)+' di '+questions.length;
     questionCategory.textContent=catNames[q.cat]||q.cat;
@@ -434,10 +437,11 @@ function showQuestion(){
     else { startTimer(timer); }
 }
 
-// Indovina chi: primo indizio visibile all'apertura, gli altri uno per click.
+// Indovina chi: primo indizio visibile all'apertura, gli altri uno per click
+// oppure da soli dopo QUIZ_META.indizioOgni secondi (controllo in startTimer).
 // Testo e immagine di un indizio entrano nel DOM solo quando viene rivelato.
 const ORDINALI=['Primo indizio','Secondo','Terzo','Quarto','Quinto'];
-let indiziRivelati=0;
+let indiziRivelati=0, ultimoIndizio=0;
 function preparaIndizi(q){
     indiziRivelati=0; indiziLista.innerHTML=''; indizioBtn.disabled=true;
     indiziBox.style.display=q.indizi?'':'none';
@@ -455,7 +459,7 @@ function rivelaIndizio(){
     li.classList.remove('coperto'); li.removeAttribute('aria-label');
     testo.textContent=indizio.t; li.appendChild(testo);
     if(indizio.img){ const img=document.createElement('img'); img.src=indizio.img; img.alt=''; testo.appendChild(img); }
-    indiziRivelati++;
+    indiziRivelati++; ultimoIndizio=Date.now();
     indiziContatore.textContent='Indizio '+indiziRivelati+' di '+indizi.length;
     indizioBtn.disabled=answered||indiziRivelati===indizi.length;
 }
@@ -515,6 +519,7 @@ function startTimer(duration){
         timeLeft=Math.max(0,duration-elapsed);
         timerFill.style.width=(timeLeft/duration*100)+'%';
         timerText.textContent=Math.ceil(timeLeft)+'s';
+        if(!indizioBtn.disabled&&Date.now()-ultimoIndizio>=QUIZ_META.indizioOgni*1000) rivelaIndizio();
         if(timeLeft<=5) timerFill.className='timer-fill danger';
         else if(timeLeft<=10) timerFill.className='timer-fill warning';
         else timerFill.className='timer-fill';
@@ -563,8 +568,7 @@ function processAnswer(chosen){
     if(audioEl){ audioEl.pause(); setAudioBtn(false); audioStatus.textContent='Audio fermato'; }
     const q=questions[currentIndex], correct=q.ans;
     const elapsed=(Date.now()-startTime)/1000;
-    const hasAudio=!!q.audio;
-    const maxTime=hasAudio?QUIZ_META.timerAudio:QUIZ_META.timerDefault;
+    const maxTime=durataTimer(q);
     const timeUsed=Math.min(elapsed,maxTime);
     const isCorrect=chosen===correct, isTimeout=chosen===-1;
 
