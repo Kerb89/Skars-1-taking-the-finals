@@ -34,6 +34,7 @@ Il file `quiz_template.html` è il template completo. Per generare un nuovo quiz
 - `cat`: chiave categoria (vedi lista sotto)
 - `audio`: (opzionale) stringa base64 dello spezzone MP3 — timer diventa 30s
 - `img`: (opzionale) immagine base64 mostrata sopra le opzioni (quadri, mappe, ecc.)
+- `indizi`: (solo Indovina chi) 5 oggetti `{"t": "...", "img": "opzionale"}`; si ottengono con `separa_indizi()` di `scripts/indizi.py`
 
 ## Formato sfondi categoria (JSON)
 

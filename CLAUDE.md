@@ -89,6 +89,35 @@ In corso, non contrattualizzata in steering dedicata:
   in futuro se necessario"). La dashboard è di fatto pubblica adesso —
   tenerlo presente prima di esporre dati sensibili nuovi.
 
+## Indovina chi — indizi progressivi (da P59)
+
+- **Dati**: nel `.md` la domanda resta su una riga (`Indovina chi. Primo
+  indizio: … Secondo: … Quinto: …`); nel JSON diventa `q: "Indovina chi"` +
+  `indizi: [{t, img?}, …]`, esattamente 5. Negli script di build si usa
+  `separa_indizi()` di `scripts/indizi.py`. Ai risultati va il testo completo,
+  identico al `.md` (`testoDomanda()` nel template).
+- **Meccanica**: il primo indizio è visibile all'apertura, gli altri 4 slot
+  sono oscurati. "Prossimo indizio" (o spazio / →) ne rivela uno per volta,
+  con contatore "Indizio N di 5". Nessun timer sugli indizi: resta solo quello
+  della domanda (20s). Alla risposta il pulsante si disattiva e compaiono tutti.
+- **Anti-sbirciata**: testo e immagini non rivelati non stanno nel DOM e non
+  vengono caricati. Per questo lo script della puntata si rimuove dal DOM
+  all'avvio (`document.currentScript.remove()`): non toglierlo.
+- **Difficoltà decrescente**: il primo indizio deve essere vero ma laterale,
+  perché è visibile da subito insieme alle 4 opzioni. Mai un indizio che
+  richiami il nome del personaggio al primo posto.
+- Gate: `INDIZI_JSON` (validatore) e `INDIZI` (smoke test). Le puntate 50-58
+  hanno ancora gli indizi in chiaro dentro `q`: solo WARN, si convertono
+  quando vengono toccate.
+
+## Skin delle puntate (da P59)
+
+`assets/skin/quiz-skin.css` è il CSS condiviso delle puntate (dark/oro),
+caricato dal template dopo lo `<style>` inline. Non è `assets/style.css`, che
+serve home e dashboard e ha regole su `body`/`header` incompatibili col quiz.
+Le puntate senza quel `<link>` restano com'erano. Ogni nuovo asset va
+registrato in `assets/skin/CREDITS.md` con fonte, autore e licenza.
+
 ## Bug noti da non regredire
 
 - **Risposte multiple disabilitate** — `processAnswer` nel template quiz

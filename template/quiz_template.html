@@ -147,7 +147,8 @@
             .intro-content { padding: 28px 18px; border-radius: 12px; }
             .intro-content .intro-cat { font-size: 0.7rem; }
             .intro-content .intro-q { font-size: 1rem; line-height: 1.4; }
-            .intro-content .intro-hint { font-size: 0.75rem; }`n        .feedback { font-size: 0.85rem; padding: 8px 12px; }
+            .intro-content .intro-hint { font-size: 0.75rem; }
+            .feedback { font-size: 0.85rem; padding: 8px 12px; }
             .name-card { padding: 28px 20px; }
             .name-card h2 { font-size: 1.1rem; }
             .summary-stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
@@ -173,6 +174,7 @@
             .summary-stats { grid-template-columns: repeat(2, 1fr); gap: 6px; }
         }
     </style>
+    <link rel="stylesheet" href="/assets/skin/quiz-skin.css">
 </head>
 <body>
     <div class="container">
@@ -201,6 +203,13 @@
             <div class="audio-player" id="audioPlayer" style="display:none">
                 <button class="play-btn" id="audioPlayBtn" aria-label="Riproduci audio"><svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg></button>
                 <div class="audio-info"><div id="audioStatus">Premi ▶ per ascoltare</div><div class="audio-bar"><div class="audio-bar-fill" id="audioBar"></div></div></div>
+            </div>
+            <div class="indizi" id="indiziBox" style="display:none">
+                <ol id="indiziLista" aria-live="polite" aria-label="Indizi"></ol>
+                <div class="indizi-comandi">
+                    <button class="btn btn-indizio" id="indizioBtn" type="button" disabled>Prossimo indizio</button>
+                    <span class="indizi-contatore" id="indiziContatore"></span>
+                </div>
             </div>
             <div class="options" id="optionsContainer" role="group" aria-label="Opzioni di risposta"></div>
             <div class="feedback" id="feedback"></div>
@@ -260,7 +269,8 @@ const questions = {{QUESTIONS_JSON}};
 // Formato: [{q:"...", opts:["A","B","C","D"], ans:0-3, cat:"categoria",
 //   diff:1-3 (opzionale, default 2 = media; 1=facile, 3=difficile — le domande
 //   più difficili hanno un malus tempo più leggero, vedi getTimeDecay),
-//   audio:"base64..." (opzionale)}, ...]
+//   audio:"base64..." (opzionale),
+//   indizi:[{t:"...", img:"url" (opzionale)}, x5] (Indovina chi: q = "Indovina chi")}, ...]
 
 // Immagini di sfondo per categoria (URL relativi a WebP esterni)
 const catBackgrounds = {{CATEGORY_BACKGROUNDS_JSON}};
@@ -286,6 +296,10 @@ const catNames = {
     inglese:"Inglese", lingue:"Lingue straniere", anagrammi:"Anagrammi",
     dituttounpo:"Di tutto un po'", lingua_italiana:"Lingua italiana"
 };
+
+// I dati restano solo in memoria: tolto lo script, gli indizi non ancora
+// rivelati non sono nel DOM (regola anti-sbirciata).
+document.currentScript.remove();
 
 (function() {
 'use strict';
@@ -320,6 +334,8 @@ const summaryStats=$('summaryStats'), summaryList=$('summaryList');
 const shareBtn=$('shareBtn'), saveFileBtn=$('saveBtn'), shareMsg=$('shareMsg');
 const audioPlayer=$('audioPlayer'), audioPlayBtn=$('audioPlayBtn');
 const audioBar=$('audioBar'), audioStatus=$('audioStatus');
+const indiziBox=$('indiziBox'), indiziLista=$('indiziLista');
+const indizioBtn=$('indizioBtn'), indiziContatore=$('indiziContatore');
 
 playerNameInput.addEventListener('input', function(){ startBtn.disabled = this.value.trim().length===0; });
 playerNameInput.addEventListener('keydown', function(e){ if(e.key==='Enter'&&this.value.trim()) startQuiz(); });
@@ -409,12 +425,51 @@ function showQuestion(){
     contestArea.classList.remove('visible'); contestText.value='';
     feedbackEl.classList.remove('visible','correct-fb','wrong-fb'); feedbackEl.innerHTML='';
     var eb=document.getElementById('explanationBox');if(eb){eb.style.display='none';eb.textContent='';}
+    preparaIndizi(q);
     raddoppioBtn.style.display='none'; raddoppioBtn.disabled=false;
     const mIdx=getMancheIndex(currentIndex);
     raddoppioDisplay.textContent=raddoppioUsedPerManche[mIdx]?'🔁 raddoppio usato in questa manche':'🔁 raddoppio disponibile';
 
     if(hasAudio){ timerText.textContent='▶'; timerFill.style.width='100%'; timerFill.className='timer-fill'; playAudio(); }
     else { startTimer(timer); }
+}
+
+// Indovina chi: primo indizio visibile all'apertura, gli altri uno per click.
+// Testo e immagine di un indizio entrano nel DOM solo quando viene rivelato.
+const ORDINALI=['Primo indizio','Secondo','Terzo','Quarto','Quinto'];
+let indiziRivelati=0;
+function preparaIndizi(q){
+    indiziRivelati=0; indiziLista.innerHTML=''; indizioBtn.disabled=true;
+    indiziBox.style.display=q.indizi?'':'none';
+    if(!q.indizi) return;
+    q.indizi.forEach(function(_,i){
+        const li=document.createElement('li');
+        li.className='coperto'; li.setAttribute('aria-label','Indizio '+(i+1)+' non ancora rivelato');
+        indiziLista.appendChild(li);
+    });
+    rivelaIndizio();
+}
+function rivelaIndizio(){
+    const indizi=questions[currentIndex].indizi, indizio=indizi[indiziRivelati];
+    const li=indiziLista.children[indiziRivelati], testo=document.createElement('span');
+    li.classList.remove('coperto'); li.removeAttribute('aria-label');
+    testo.textContent=indizio.t; li.appendChild(testo);
+    if(indizio.img){ const img=document.createElement('img'); img.src=indizio.img; img.alt=''; testo.appendChild(img); }
+    indiziRivelati++;
+    indiziContatore.textContent='Indizio '+indiziRivelati+' di '+indizi.length;
+    indizioBtn.disabled=answered||indiziRivelati===indizi.length;
+}
+indizioBtn.addEventListener('click',rivelaIndizio);
+// Spazio o freccia destra. Lo spazio su un pulsante a fuoco resta il suo click nativo.
+document.addEventListener('keydown',function(e){
+    if(e.key!==' '&&e.key!=='ArrowRight') return;
+    if(indizioBtn.disabled||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey) return;
+    if(e.target.closest('input,textarea')||(e.key===' '&&e.target.closest('button'))) return;
+    e.preventDefault(); rivelaIndizio();
+});
+// Testo completo per risultati e statistiche, identico alla riga del .md.
+function testoDomanda(q){
+    return q.indizi?q.q+'. '+q.indizi.map(function(x,i){ return ORDINALI[i]+': '+x.t; }).join(' '):q.q;
 }
 
 // Audio: parte dal click che apre la domanda; se il browser blocca l'autoplay
@@ -503,6 +558,8 @@ function getTimeDecay(diff){
 
 function processAnswer(chosen){
     answered=true;
+    const indizi=questions[currentIndex].indizi;
+    while(indizi&&indiziRivelati<indizi.length) rivelaIndizio();
     if(audioEl){ audioEl.pause(); setAudioBtn(false); audioStatus.textContent='Audio fermato'; }
     const q=questions[currentIndex], correct=q.ans;
     const elapsed=(Date.now()-startTime)/1000;
@@ -552,7 +609,7 @@ function processAnswer(chosen){
         creditEl.style.display='block';
     }
 
-    results.push({index:currentIndex,question:q.q,category:q.cat,options:q.opts,correct,chosen,isCorrect,isTimeout,points:pointsChange,streakBonus,doubled:false,timeUsed,contest:''});
+    results.push({index:currentIndex,question:testoDomanda(q),category:q.cat,options:q.opts,correct,chosen,isCorrect,isTimeout,points:pointsChange,streakBonus,doubled:false,timeUsed,contest:''});
 }
 
 raddoppioBtn.addEventListener('click',function(){

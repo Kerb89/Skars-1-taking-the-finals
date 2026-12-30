@@ -12,6 +12,8 @@ NON può garantire:
      INTERCETTATA (non inviata davvero), con payload JSON valido e
      tutti i campi obbligatori (incluso `contest` NON null)
   5. Zero errori in console durante l'intero flusso
+  6. Indovina chi: un indizio all'apertura, uno per click, testo e immagini degli
+     altri assenti dal DOM, pulsante disattivato alla fine e dopo la risposta
 
 USO:
     python smoke_test_quiz.py path/alla/puntata.html [--config quizzone_validator_config.json]
@@ -129,8 +131,10 @@ def main():
         pattern = smoke.get("pattern_endpoint_da_intercettare", "/api/")
         pattern_d1 = smoke.get("pattern_endpoint_d1", "skars-1.pages.dev/api/results")
         richieste_d1 = []
+        url_richiesti = set()
 
         def intercetta(route, request):
+            url_richiesti.add(request.url)
             if pattern in request.url:
                 richieste_api.append({
                     "url": request.url,
@@ -266,6 +270,59 @@ def main():
             if not attendi_play(atteso):
                 errori.append(f"AUDIO_PLAYER: D{num} il pulsante non fa ripartire l'audio")
 
+        # ---- 2c. Indovina chi: indizi a pulsante ------------------------------
+        indizi_quiz = page.evaluate("""() => { try { return questions.map(q => q.indizi || null); }
+            catch (e) { return []; } }""")
+        n_indizi = sum(1 for x in indizi_quiz if x)
+        indizi_visti = 0
+        indizi_errori = []
+
+        def controlla_indizi(num, indizi, attesi, risposto=False):
+            """Esattamente `attesi` indizi leggibili; gli altri assenti da tutto il DOM."""
+            s = page.evaluate("""(indizi) => {
+                const li = [...document.querySelectorAll('#indiziLista li')];
+                const dom = document.documentElement, html = dom.outerHTML, testo = dom.textContent;
+                return {slot: li.length, coperti: li.filter(l => l.classList.contains('coperto')).length,
+                    visibili: li.map(l => !!l.innerText.trim() && l.getClientRects().length > 0),
+                    testi: li.map(l => l.textContent),
+                    nelDom: indizi.map(x => testo.includes(x.t) || html.includes(x.t)
+                        || (!!x.img && (html.includes(x.img) || !!dom.querySelector('img[src="' + CSS.escape(x.img) + '"]')))),
+                    disattivo: document.querySelector('#indizioBtn').disabled,
+                    contatore: document.querySelector('#indiziContatore').textContent}; }""", indizi)
+            tot = len(indizi)
+            dove = f"INDIZI: D{num} con {attesi} indizi{' dopo la risposta' if risposto else ''}"
+            if s["slot"] != tot or s["coperti"] != tot - attesi:
+                indizi_errori.append(f"{dove}: {s['slot']} slot, {s['coperti']} oscurati")
+            for k, x in enumerate(indizi):
+                atteso = k < attesi
+                if k < s["slot"] and (s["visibili"][k] != atteso or s["testi"][k] != (x["t"] if atteso else "")):
+                    indizi_errori.append(f"{dove}: slot {k + 1} con visibilità o testo errato")
+                if s["nelDom"][k] != atteso:
+                    indizi_errori.append(f"{dove}: indizio {k + 1} "
+                                         f"{'assente dal' if atteso else 'già presente nel'} DOM")
+                img = x.get("img", "")
+                if img and not atteso and any(u.endswith(img) for u in url_richiesti):
+                    indizi_errori.append(f"{dove}: immagine {k + 1} caricata in anticipo")
+            if s["contatore"] != f"Indizio {attesi} di {tot}":
+                indizi_errori.append(f"{dove}: contatore '{s['contatore']}'")
+            if s["disattivo"] != (risposto or attesi == tot):
+                indizi_errori.append(f"{dove}: pulsante {'disattivo' if s['disattivo'] else 'attivo'}")
+
+        def verifica_indizi(num, indizi, ordine):
+            """Prima domanda (e poi una sì e una no): 5 indizi a click. Le altre: tastiera,
+            poi si risponde con 3 indizi su 5 rivelati."""
+            controlla_indizi(num, indizi, 1)  # apertura = anche azzeramento dalla precedente
+            if ordine % 2 == 0:
+                for attesi in range(2, len(indizi) + 1):
+                    page.click("#indizioBtn", timeout=2000)
+                    controlla_indizi(num, indizi, attesi)
+                page.keyboard.press("ArrowRight")
+                controlla_indizi(num, indizi, len(indizi))
+            else:
+                for attesi, tasto in ((2, "ArrowRight"), (3, "Space")):
+                    page.keyboard.press(tasto)
+                    controlla_indizi(num, indizi, attesi)
+
         # ---- 3. Attraversa il quiz simulando risposte ------------------------
         # Il flusso reale: overlay intro (click) → opzioni visibili → click opzione
         # → confirmBtn → (contestazione su D23) → nextBtn → overlay intro → ripeti
@@ -274,7 +331,15 @@ def main():
         contest_testo = "TEST_CONTESTAZIONE_SMOKE"
         contest_eseguita = False
 
+        def controlla_intro(num):
+            """L'overlay che precede la domanda non deve anticipare nessun indizio."""
+            indizi = indizi_quiz[num - 1] if num <= len(indizi_quiz) else None
+            if indizi and page.evaluate("""(t) => t.some(x => document.documentElement.textContent.includes(x))""",
+                                        [x["t"] for x in indizi]):
+                indizi_errori.append(f"INDIZI: D{num} indizi nel DOM prima dell'apertura")
+
         # Click primo overlay intro se presente (mostra la prima domanda)
+        controlla_intro(1)
         intro = page.locator(".intro-overlay:not(.hidden)")
         if intro.count() > 0 and intro.first.is_visible():
             try:
@@ -292,6 +357,7 @@ def main():
                 # Se c'è un overlay intro, clicca per procedere
                 intro = page.locator(".intro-overlay:not(.hidden)")
                 if intro.count() > 0 and intro.first.is_visible():
+                    controlla_intro(risposte_date + 1)
                     try:
                         intro.first.click(timeout=2000)
                         page.wait_for_timeout(400)
@@ -307,6 +373,10 @@ def main():
                     audio_atteso = audio_urls[risposte_date] if risposte_date < len(audio_urls) else None
                     if audio_atteso:
                         verifica_player(risposte_date + 1, audio_atteso)
+                    indizi = indizi_quiz[risposte_date] if risposte_date < len(indizi_quiz) else None
+                    if indizi:
+                        verifica_indizi(risposte_date + 1, indizi, indizi_visti)
+                        indizi_visti += 1
 
                     opzioni.nth(visibili[0]).click(timeout=3000)
                     risposte_date += 1
@@ -317,6 +387,9 @@ def main():
                     if confirm_loc.count() > 0 and confirm_loc.first.is_visible():
                         confirm_loc.first.click(timeout=2000)
                         page.wait_for_timeout(300)
+
+                    if indizi:
+                        controlla_indizi(risposte_date, indizi, len(indizi), risposto=True)
 
                     if audio_atteso:
                         if (stato_player() or {}).get("paused"):
@@ -353,6 +426,14 @@ def main():
             if n_audio_url and audio_ok == n_audio_url:
                 print(f"  OK    AUDIO_PLAYER: {audio_ok}/{n_audio_url} domande audio: autoplay, "
                       "pausa/play e stop alla rivelazione")
+            errori.extend(indizi_errori)
+            if indizi_visti != n_indizi:
+                errori.append(f"INDIZI: controllati {indizi_visti} Indovina chi su {n_indizi}")
+            elif n_indizi and not indizi_errori:
+                print(f"  OK    INDIZI: {n_indizi} Indovina chi: apertura, click, tastiera, "
+                      "anti-sbirciata, blocco del pulsante e azzeramento")
+            if n_indizi == 1:
+                print("  WARN  INDIZI: un solo Indovina chi, tastiera e risposta anticipata non provate")
             if risposte_date == 0:
                 errori.append("ATTRAVERSAMENTO: nessuna opzione cliccabile dopo lo start")
             if not contest_eseguita:

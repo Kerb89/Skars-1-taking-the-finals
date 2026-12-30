@@ -1,0 +1,159 @@
+/* Quizzone — skin dark/oro delle puntate (domande, indizi, opzioni).
+   Si carica DOPO lo <style> inline della puntata: <link rel="stylesheet" href="/assets/skin/quiz-skin.css">
+   Oro e inchiostro sono quelli del tabellone Giralettere. Asset e licenze: CREDITS.md */
+
+@font-face { font-family: "Bebas Neue"; src: url("fonts/bebas-neue-latin.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("fonts/space-grotesk-latin-var.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
+
+:root {
+  --oro: #e8c547;
+  --oro-chiaro: #ffe08a;
+  --oro-spento: #9a7c2e;
+  --su-oro: #1b1206;
+  --inchiostro: #0b121a;
+  --pannello: #131e2a;
+  --linea: #3b3a2c;
+  --testo: #f7efdc;
+  --testo-2: #b9b29d;
+  --ok: #4ade80;
+  --ko: #ff8078;
+  /* Losanghe concentriche incise, disegnate per il Quizzone */
+  --losanghe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' fill='none' stroke='%23e8c547' stroke-opacity='.34'%3E%3Cpath d='M18 0 36 18 18 36 0 18ZM18 7 29 18 18 29 7 18ZM18 14 22 18 18 22 14 18Z'/%3E%3C/svg%3E");
+  --losanghe-chiare: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' fill='none' stroke='%23ffffff' stroke-opacity='.2'%3E%3Cpath d='M18 0 36 18 18 36 0 18ZM18 7 29 18 18 29 7 18ZM18 14 22 18 18 22 14 18Z'/%3E%3C/svg%3E");
+}
+
+/* ---- Pagina e barra punteggio ---- */
+body { font-family: "Space Grotesk", system-ui, "Segoe UI", sans-serif; color: var(--testo); background: radial-gradient(70rem 36rem at 50% -8rem, #2b2614 0%, transparent 70%), var(--inchiostro); }
+button, input, textarea { font-family: inherit; }
+.header h1, .summary h2, .name-card h2 { font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; letter-spacing: .03em; color: var(--oro); }
+.header .subtitle { color: var(--testo-2); }
+.score-bar { background: var(--pannello); border: 1px solid var(--linea); }
+.score-bar .score, .stat-card .stat-value { color: var(--oro); }
+.score-bar .progress, .timer-text, .stat-card .stat-label { color: var(--testo-2); }
+.btn-bgm { border-color: var(--oro-spento); color: var(--oro); }
+.btn-bgm:hover { background: rgba(232,197,71,.14); }
+.timer-bar, .audio-bar { background: #2c3440; }
+.timer-fill, .audio-bar-fill { background: var(--oro); }
+.timer-fill.warning { background: #ff9d45; }
+.timer-fill.danger { background: #f4574e; }
+
+/* ---- Domanda ---- */
+.question-card { background: linear-gradient(180deg, #182432, var(--pannello)); color: var(--testo); border: 1px solid var(--oro-spento); box-shadow: 0 .75rem 2.5rem rgba(0,0,0,.45); }
+.question-number { color: var(--oro); }
+.question-text { color: #fff; font-size: 1.3rem; line-height: 1.4; font-weight: 600; text-wrap: pretty; }
+.audio-player { background: var(--inchiostro); border: 1px solid var(--linea); }
+.audio-info { color: var(--testo-2); }
+.play-btn { background: var(--oro); }
+.play-btn:hover { background: var(--oro-chiaro); }
+
+/* ---- Opzioni ---- */
+.options { counter-reset: opzione; gap: .75rem; }
+.option-btn {
+  counter-increment: opzione; position: relative; display: flex; align-items: center; gap: .85rem;
+  min-height: 3.75rem; padding: .7rem 3.2rem .7rem .8rem; border: 2px solid var(--oro-spento); border-radius: 12px;
+  color: var(--testo); font-size: 1.08rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere;
+  background: linear-gradient(90deg, #221a0c 38%, rgba(34,26,12,.25)), var(--losanghe) right center, linear-gradient(180deg, #33270f, #1a1408);
+  box-shadow: inset 0 0 0 3px rgba(11,18,26,.55), inset 0 1px 0 4px rgba(255,224,138,.12), 0 .2rem .6rem rgba(0,0,0,.35);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.option-btn::before { /* placca con la lettera A-D */
+  content: counter(opzione, upper-alpha); flex: none; width: 2.4rem; height: 2.4rem; display: grid; place-items: center;
+  font: 400 1.25rem/1 "Bebas Neue", Impact, sans-serif; color: var(--su-oro);
+  background: linear-gradient(160deg, var(--oro-chiaro), #c99a2c); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.option-btn:hover:not(.disabled) { border-color: var(--oro-chiaro); transform: translateY(-1px);
+  background: linear-gradient(90deg, #3a2c11 30%, rgba(58,44,17,.1)), var(--losanghe) right center, linear-gradient(180deg, #4a3816, #2a200c); }
+.option-btn:focus-visible { border-color: #fff; box-shadow: 0 0 0 3px var(--inchiostro), 0 0 0 6px var(--oro-chiaro); }
+.option-btn.selected, .option-btn.selected:hover:not(.disabled) { border-color: #fff3c4; color: var(--su-oro); font-weight: 700;
+  background: linear-gradient(90deg, #f0cf60 38%, rgba(240,207,96,.25)), var(--losanghe-chiare) right center, linear-gradient(180deg, #f5d977, #d6a933);
+  box-shadow: 0 0 0 2px var(--inchiostro), 0 0 1.4rem rgba(232,197,71,.45); }
+.option-btn.selected::before { background: var(--su-oro); color: var(--oro-chiaro); }
+.option-btn.disabled { opacity: 1; color: var(--testo-2); border-color: var(--linea); }
+.option-btn.disabled:not(.correct):not(.wrong)::before { background: #6b5a30; color: #fff; }
+
+/* Esito: colore + bordo diverso (continuo/tratteggiato) + icona */
+.option-btn.correct, .option-btn.wrong { color: #fff; font-weight: 700; border-width: 3px; }
+.option-btn.correct { border-color: var(--ok);
+  background: linear-gradient(90deg, #0f4a2c 38%, rgba(15,74,44,.25)), var(--losanghe-chiare) right center, linear-gradient(180deg, #14603a, #0b3520);
+  box-shadow: 0 0 1.4rem rgba(74,222,128,.35); }
+.option-btn.wrong { border-color: var(--ko); border-style: dashed;
+  background: linear-gradient(90deg, #591818 38%, rgba(89,24,24,.25)), var(--losanghe-chiare) right center, linear-gradient(180deg, #6e2020, #3d0f0f);
+  box-shadow: none; }
+.option-btn.correct::before { background: var(--ok); color: #04200f; }
+.option-btn.wrong::before { background: var(--ko); color: #2b0505; }
+.option-btn.correct::after, .option-btn.wrong::after {
+  content: ""; position: absolute; right: .8rem; top: 50%; width: 1.8rem; height: 1.8rem; transform: translateY(-50%);
+  border-radius: 50%; background: var(--ok) center / 66% no-repeat;
+}
+.option-btn.correct::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2304200f' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 13 5 5L20 6'/%3E%3C/svg%3E"); }
+.option-btn.wrong::after { background-color: var(--ko); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b0505' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M5 5 19 19M19 5 5 19'/%3E%3C/svg%3E"); }
+
+/* ---- Indovina chi: indizi ---- */
+.indizi { margin-bottom: 1.1rem; }
+.indizi ol { list-style: none; counter-reset: indizio; display: grid; gap: .4rem; }
+.indizi li { counter-increment: indizio; display: flex; align-items: center; gap: .75rem; min-height: 2.6rem; padding: .4rem .8rem .4rem .5rem;
+  border-left: 3px solid var(--oro); border-radius: 4px 10px 10px 4px; background: rgba(232,197,71,.09); font-weight: 500; line-height: 1.35; }
+.indizi li::before { content: counter(indizio); flex: none; width: 1.5rem; text-align: center; font: 400 1.35rem/1 "Bebas Neue", Impact, sans-serif; color: var(--oro); }
+.indizi li span::first-letter { text-transform: uppercase; }
+.indizi li span { display: block; }
+.indizi li img { display: block; max-width: 100%; max-height: 14rem; margin-top: .4rem; border-radius: 8px; }
+.indizi li:not(.coperto) { animation: indizioRivelato .3s ease-out; }
+@keyframes indizioRivelato { from { opacity: 0; transform: translateX(-.5rem); } }
+.indizi li.coperto { border-left-color: #4a4a40; background: rgba(255,255,255,.03); }
+.indizi li.coperto::before { color: #8d8775; }
+.indizi li.coperto::after { content: ""; height: .95rem; width: 72%; border-radius: 3px; filter: blur(1.5px);
+  background: linear-gradient(90deg, #4b4a40 0 22%, transparent 22% 24%, #4b4a40 24% 58%, transparent 58% 60%, #4b4a40 60%); }
+.indizi li.coperto:nth-child(odd)::after { width: 58%; }
+.indizi-comandi { display: flex; align-items: center; flex-wrap: wrap; gap: .9rem; margin-top: .7rem; }
+.btn-indizio { background: transparent; color: var(--oro); border: 2px solid var(--oro); }
+.btn-indizio:hover:not(:disabled) { background: var(--oro); color: var(--su-oro); }
+.btn-indizio:disabled { border-color: #4a4a40; color: #969080; cursor: not-allowed; }
+.indizi-contatore { color: var(--testo-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---- Comandi, esito, riepilogo ---- */
+.btn:focus-visible { box-shadow: 0 0 0 3px var(--inchiostro), 0 0 0 6px var(--oro-chiaro); }
+.btn-primary, .share-btn, .name-card button { background: var(--oro); color: var(--su-oro); }
+.btn-primary:hover, .share-btn:hover, .name-card button:hover:not(:disabled) { background: var(--oro-chiaro); }
+.btn-primary:disabled, .name-card button:disabled { background: #2c3440; color: #a3a9b1; }
+.btn-raddoppio { background: #ff9d45; color: var(--su-oro); }
+.btn-raddoppio:hover { background: #ffb571; }
+.btn-contest { border-color: #7d7a6c; color: var(--testo-2); }
+.contest-area textarea, .name-card input { background: var(--inchiostro); color: var(--testo); border-color: var(--oro-spento); }
+.name-card input:focus { border-color: var(--oro); }
+.feedback.correct-fb { background: #0f3a24; color: #c9f7d9; border-color: var(--ok); }
+.feedback.wrong-fb { background: #451414; color: #ffd9d6; border-color: var(--ko); }
+.streak-bonus { color: #ffb571; }
+.explanation { border-left-color: var(--oro); color: var(--testo-2); }
+.name-overlay { background: rgba(11,18,26,.97); }
+.name-card, .intro-content { background: rgba(15,23,33,.93); border: 1px solid var(--oro-spento); }
+.name-card p, .intro-content .intro-hint { color: var(--testo-2); }
+.intro-content .intro-cat { color: var(--oro); }
+.intro-content .intro-q { font-size: 1.45rem; font-weight: 600; text-wrap: balance; }
+.stat-card, .summary-list { background: var(--pannello); border: 1px solid var(--linea); }
+.summary-item { border-bottom-color: var(--linea); }
+.summary-item:hover, .summary-item .q-explanation { background: #1d2a39; }
+.summary-item .q-explanation { color: var(--testo-2); }
+.home-btn { background: transparent !important; color: var(--oro) !important; border-color: var(--oro) !important; }
+
+/* ---- Desktop, proiettore, TV ---- */
+@media (min-width: 900px) {
+  .container { max-width: 60rem; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 1600px) { html { font-size: clamp(18px, min(1.15vw, 1.9vh), 44px); } }
+
+/* ---- Telefono ---- */
+@media (max-width: 500px) {
+  .question-text { font-size: 1.12rem; }
+  .intro-content .intro-q { font-size: 1.2rem; }
+  .options { gap: .5rem; }
+  .option-btn { min-height: 3.1rem; padding: .4rem 2.8rem .4rem .5rem; font-size: 1rem; gap: .65rem; }
+  .option-btn::before { width: 2.1rem; height: 2.1rem; font-size: 1.1rem; }
+  .header { margin-bottom: 14px; }
+  .indizi li { font-size: .92rem; min-height: 2.2rem; padding-block: .25rem; }
+  /* Con gli indizi aperti le opzioni vanno 2x2, per tenerle a schermo; l'icona di esito passa sull'angolo */
+  .indizi:not([style*="none"]) + .options { display: grid; grid-template-columns: 1fr 1fr; }
+  .indizi:not([style*="none"]) + .options .option-btn { padding-right: .5rem; font-size: .95rem; }
+  .indizi:not([style*="none"]) + .options .option-btn::after { top: -.5rem; right: -.4rem; width: 1.5rem; height: 1.5rem; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .indizi li:not(.coperto) { animation: none; } .option-btn { transition: none; } }

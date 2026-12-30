@@ -663,6 +663,42 @@ def check_questions_json(js, cfg, rep):
         rep.passed("ANTI_REGALO", "nessun pattern strutturale regalo rilevato")
 
     check_numerici_estremi(questions, rep)
+    check_indizi(questions, js, placeholders, rep)
+
+
+def check_indizi(questions, js, placeholders, rep):
+    """Indovina chi: 5 indizi nel campo `indizi`, mai dentro `q`, dove sarebbero
+    leggibili tutti dall'apertura. Le puntate col template precedente (senza
+    pulsante) si convertono solo quando vengono toccate: WARN."""
+    supportati = "function rivelaIndizio" in js
+    problemi, in_chiaro, n = [], [], 0
+    for i, q in enumerate(questions, start=1):
+        if re.search(r"\bindizio:", str(q.get("q", "")), re.IGNORECASE):
+            in_chiaro.append(i)
+        if "indizi" not in q:
+            continue
+        n += 1
+        indizi = q["indizi"]
+        if not isinstance(indizi, list) or len(indizi) != 5:
+            problemi.append(f"D{i}: servono esattamente 5 indizi")
+            continue
+        for k, x in enumerate(indizi, start=1):
+            if not isinstance(x, dict) or not str(x.get("t", "")).strip():
+                problemi.append(f"D{i}: indizio {k} senza testo (campo t)")
+            elif "img" in x and (not str(x["img"]).strip()
+                                 or any(p in str(x["img"]).lower() for p in placeholders)):
+                problemi.append(f"D{i}: indizio {k} con img vuota o placeholder")
+    if n and not supportati:
+        problemi.append("campo `indizi` presente ma il template della puntata non lo gestisce")
+    if in_chiaro and supportati:
+        problemi.append(f"indizi scritti dentro q alle domande {in_chiaro}: usare scripts/indizi.py")
+    elif in_chiaro:
+        rep.warn("INDIZI_JSON", f"Indovina chi con indizi in chiaro nel testo {in_chiaro} "
+                 "(template precedente): convertire se la puntata viene toccata")
+    for p in problemi:
+        rep.err("INDIZI_JSON", p)
+    if n and not problemi:
+        rep.passed("INDIZI_JSON", f"{n} Indovina chi, 5 indizi ciascuno")
 
 
 def _valore_numerico(opzione):
