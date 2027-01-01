@@ -12,13 +12,11 @@ per questo progetto in `quiz-skin.css`: nessuna licenza di terzi.
 
 | Asset | File | Autore | Fonte | Licenza |
 |---|---|---|---|---|
-| Foto di sfondo: castello di Neuschwanstein nella nebbia (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/castello.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/6027355 | CC0 |
-| Foto di sfondo: aurora verde (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/cielo_verde.webp` | Jonatan Pie | https://stocksnap.io/photo/nature-landscape-K6TG013UMH | CC0 |
-| Foto di sfondo: treno a vapore (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/treno.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/5959344 | CC0 |
-| Foto di sfondo: viadotto in Scozia (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/viadotto.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/3282878 | CC0 |
-| Foto di sfondo: bosco nella nebbia (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/foresta.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/3370181 | CC0 |
-| Foto di sfondo: candele (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/candele.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/6039985 | CC0 |
-| Foto di sfondo: brughiera e temporale (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/brughiera.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/3290854 | CC0 |
+| Sfondo P60: castello di Hogwarts (ritagliato, scurito) | `assets/backgrounds/harry_potter/castello.webp` | non indicato (probabile materiale Warner Bros.) | fornita dall'utente, fonte non indicata | non verificata |
+| Sfondo P60: Sala Grande (ritagliato, scurito) | `assets/backgrounds/harry_potter/candele.webp` | non indicato | fornita dall'utente, fonte non indicata | non verificata |
+| Sfondo P60: Marchio Nero (ritagliato, scurito) | `assets/backgrounds/harry_potter/cielo_verde.webp` | firma "HELTFILM" nell'immagine | fornita dall'utente, fonte non indicata | non verificata |
+| Sfondo P60: foresta (ritagliato, scurito) | `assets/backgrounds/harry_potter/foresta.webp` | non indicato | fornita dall'utente, fonte non indicata | non verificata |
+| Sfondo P60: treno sul viadotto (ritagliato, scurito) | `assets/backgrounds/harry_potter/treno.webp` | non indicato | fornita dall'utente, fonte non indicata | non verificata |
 | Musica di sottofondo "The Path of the Goblin King" (volume alzato, ricompressa) | `assets/bgm_goblin_king.mp3` | Kevin MacLeod | https://incompetech.com/music/royalty-free/mp3-royaltyfree/The%20Path%20of%20the%20Goblin%20King.mp3 | CC BY 4.0 |
 | Foto di Evanna Lynch (ritagliata, ridotta) | `assets/img/p60/volto_a.webp` | Dee Jarvis, Panache Imagery; ritaglio di Alex Douglas | https://commons.wikimedia.org/wiki/File:HPatDH_-_Panache_-_Lynch_reading_-_crop_235.jpg | CC BY-SA 3.0 |
 | Foto di Maggie Smith (convertita) | `assets/img/p60/volto_b.webp` | Kebl0597; ritocco di MagentaGreen | https://commons.wikimedia.org/wiki/File:Dame_Maggie_Smith_(retouched)_(cropped).jpg | CC BY-SA 3.0 |

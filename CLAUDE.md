@@ -126,10 +126,11 @@ registrato in `assets/skin/CREDITS.md` con fonte, autore e licenza.
 **Sfondi** (da P60): lo sfondo globale è blu notte. Con `QUIZ_META.background`
 (elenco di url, facoltativo) dietro la scheda ruotano immagini coerenti col tema
 della puntata, una per domanda, sotto un velo blu notte. Vanno tenute in tema
-(per Harry Potter: castello, treno, viadotto, cielo verde) senza
+(per Harry Potter: castello, treno, Sala Grande, Marchio Nero) senza
 togliere leggibilità: contrasto AA sul titolo, max 300KB l'una (gate `SFONDO`).
-Solo fotografie vere, CC0 o pubblico dominio, scurite e virate al blu: niente
-illustrazioni disegnate via codice, già bocciate.
+Se le cerca Claude: solo fotografie vere, CC0 o pubblico dominio. Se le fornisce
+l'utente si usano quelle, segnando in CREDITS.md fonte e licenza, anche quando non
+sono verificate. Niente illustrazioni disegnate via codice, già bocciate.
 
 ## Bug noti da non regredire
 
