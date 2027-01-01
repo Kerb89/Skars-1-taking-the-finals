@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="data" content="01/01/2027">
+    <title>Quizzone — Puntata 61 — Harry Potter, seconda manche: libri contro film</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f1923; color: #e0e6ed; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .container { max-width: 700px; width: 100%; }
+        .header { text-align: center; margin-bottom: 24px; }
+        .header h1 { font-size: 1.6rem; color: #fff; margin-bottom: 8px; }
+        .header .subtitle { font-size: 0.9rem; color: #8899aa; }
+        .score-bar { display: flex; justify-content: space-between; align-items: center; background: #1a2a3a; border-radius: 12px; padding: 14px 20px; margin-bottom: 20px; flex-wrap: wrap; gap: 8px; }
+        .score-bar .score { font-size: 1.3rem; font-weight: 700; color: #4fc3f7; }
+        .score-bar .progress { font-size: 0.9rem; color: #8899aa; }
+        .streak-display { font-size: 1.1rem; min-width: 30px; }
+        .raddoppio-display { font-size: 0.8rem; color: #ffb74d; font-weight: 600; }
+        .btn-bgm { background: transparent; border: 1px solid #4fc3f7; color: #4fc3f7; font-size: 1rem; line-height: 1; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+        .btn-bgm:hover { background: rgba(79,195,247,0.12); }
+        .timer-container { display: flex; align-items: center; gap: 8px; }
+        .timer-bar { width: 120px; height: 8px; background: #2a3a4a; border-radius: 4px; overflow: hidden; }
+        .timer-fill { height: 100%; background: #4fc3f7; border-radius: 4px; transition: width 0.1s linear, background 0.3s; width: 100%; }
+        .timer-fill.warning { background: #ffb74d; }
+        .timer-fill.danger { background: #ef5350; }
+        .timer-text { font-size: 0.85rem; font-weight: 600; color: #8899aa; min-width: 30px; }
+        .question-card { background: #f8f9fa; border-radius: 16px; padding: 28px 24px; color: #1a1a2e; box-shadow: 0 8px 32px rgba(0,0,0,0.3); }
+        .question-number { font-size: 0.8rem; font-weight: 600; color: #6c757d; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; }
+        .question-category { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 3px 10px; border-radius: 4px; margin-bottom: 10px; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; }
+        .question-text { font-size: 1.1rem; line-height: 1.5; font-weight: 500; margin-bottom: 20px; color: #1a1a2e; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option-btn { display: block; width: 100%; padding: 14px 18px; border: 2px solid #dee2e6; border-radius: 10px; background: #fff; color: #1a1a2e; font-size: 1rem; text-align: left; cursor: pointer; transition: all 0.2s; outline: none; }
+        .option-btn:hover:not(.disabled) { border-color: #4fc3f7; background: #e3f7ff; }
+        .option-btn:focus-visible { border-color: #4fc3f7; box-shadow: 0 0 0 3px rgba(79,195,247,0.3); }
+        .option-btn.selected { border-color: #4fc3f7; background: #e3f7ff; font-weight: 600; }
+        .option-btn.correct { border-color: #43a047; background: #e8f5e9; color: #2e7d32; font-weight: 600; }
+        .option-btn.wrong { border-color: #e53935; background: #ffebee; color: #c62828; font-weight: 600; }
+        .option-btn.disabled { cursor: default; opacity: 0.7; }
+        .btn-row { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; align-items: center; }
+        .btn { padding: 12px 24px; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.2s; outline: none; }
+        .btn:focus-visible { box-shadow: 0 0 0 3px rgba(79,195,247,0.4); }
+        .btn-primary { background: #4fc3f7; color: #0f1923; }
+        .btn-primary:hover { background: #29b6f6; }
+        .btn-primary:disabled { background: #546e7a; color: #90a4ae; cursor: not-allowed; }
+        .btn-raddoppio { background: #ff9800; color: #fff; font-size: 0.85rem; padding: 8px 14px; }
+        .btn-raddoppio:hover { background: #f57c00; }
+        .btn-raddoppio:disabled { background: #546e7a; color: #90a4ae; cursor: not-allowed; }
+        .btn-contest { background: transparent; border: 1px solid #78909c; color: #78909c; font-size: 0.85rem; padding: 8px 16px; }
+        .btn-contest:hover { border-color: #ffb74d; color: #ffb74d; }
+        .btn-secondary { background: #37474f; color: #e0e6ed; }
+        .btn-secondary:hover { background: #455a64; }
+        .contest-area { margin-top: 12px; display: none; }
+        .contest-area.visible { display: block; }
+        .contest-area textarea { width: 100%; padding: 10px; border: 1px solid #dee2e6; border-radius: 8px; font-size: 0.9rem; resize: vertical; min-height: 60px; font-family: inherit; }
+        .explanation { margin-top: 8px; padding: 10px 14px; border-left: 3px solid #4fc3f7; background: rgba(255,255,255,0.04); font-size: 0.85em; line-height: 1.45; color: #b0bec5; opacity: 0; animation: explFade .3s ease forwards; display: none; }
+        @keyframes explFade { to { opacity: 1; } }
+        .feedback { margin-top: 14px; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 500; display: none; }
+        .feedback.visible { display: block; }
+        .feedback.correct-fb { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+        .feedback.wrong-fb { background: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }
+        .feedback .points-change { font-weight: 700; margin-left: 6px; }
+        .streak-bonus { color: #ff9800; font-weight: 700; margin-left: 6px; }
+        .summary { display: none; }
+        .summary.visible { display: block; }
+        .summary h2 { font-size: 1.4rem; color: #fff; margin-bottom: 16px; text-align: center; }
+        .summary-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .stat-card { background: #1a2a3a; border-radius: 10px; padding: 16px; text-align: center; }
+        .stat-card .stat-value { font-size: 1.5rem; font-weight: 700; color: #4fc3f7; }
+        .stat-card .stat-label { font-size: 0.75rem; color: #8899aa; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .summary-list { background: #1a2a3a; border-radius: 12px; padding: 16px; margin-bottom: 16px; max-height: 400px; overflow-y: auto; }
+        .summary-item { padding: 10px 0; border-bottom: 1px solid #2a3a4a; font-size: 0.85rem; cursor: pointer; }
+        .summary-item:last-child { border-bottom: none; }
+        .summary-item:hover { background: #223344; border-radius: 6px; }
+        .summary-item .q-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .summary-item .q-num { font-weight: 700; color: #fff; }
+        .summary-item .q-time { color: #8899aa; font-size: 0.8rem; }
+        .summary-item .q-result { font-size: 0.8rem; }
+        .summary-item .q-result.correct-r { color: #66bb6a; }
+        .summary-item .q-result.wrong-r { color: #ef5350; }
+        .summary-item .q-explanation { margin-top: 6px; padding: 8px 12px; background: #223344; border-radius: 6px; font-size: 0.8rem; color: #b0bec5; line-height: 1.4; display: none; }
+        .summary-item .q-explanation.visible { display: block; }
+        .summary-item .q-contest { margin-top: 4px; font-style: italic; color: #ffb74d; font-size: 0.8rem; }
+        .share-btn { display: block; width: 100%; padding: 14px; background: #4fc3f7; color: #0f1923; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+        .share-btn:hover { background: #29b6f6; }
+        .save-btn { display: block; width: 100%; padding: 14px; background: #37474f; color: #e0e6ed; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.2s; margin-top: 10px; }
+        .save-btn:hover { background: #455a64; }
+        .upload-btn { display: block; width: 100%; padding: 14px; background: #2e7d32; color: #fff; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.2s; margin-top: 10px; }
+        .upload-btn:hover { background: #388e3c; }
+        .upload-btn:disabled { background: #546e7a; color: #90a4ae; cursor: not-allowed; }
+        .upload-msg { text-align: center; font-size: 0.85rem; margin-top: 8px; display: none; }
+        .upload-msg.visible { display: block; }
+        .upload-msg.success { color: #66bb6a; }
+        .upload-msg.error { color: #ef5350; }
+        .share-msg { text-align: center; color: #66bb6a; font-size: 0.85rem; margin-top: 8px; display: none; }
+        .share-msg.visible { display: block; }
+        .name-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,25,35,0.97); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .name-overlay.hidden { display: none; }
+        .name-card { background: #f8f9fa; border-radius: 16px; padding: 36px 32px; max-width: 400px; width: 90%; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+        .name-card h2 { color: #1a1a2e; font-size: 1.3rem; margin-bottom: 8px; }
+        .name-card p { color: #546e7a; font-size: 0.9rem; margin-bottom: 20px; }
+        .name-card input { width: 100%; padding: 12px 16px; border: 2px solid #dee2e6; border-radius: 8px; font-size: 1rem; font-family: inherit; outline: none; transition: border-color 0.2s; }
+        .name-card input:focus { border-color: #4fc3f7; }
+        .name-card button { margin-top: 16px; width: 100%; padding: 14px; background: #4fc3f7; color: #0f1923; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; }
+        .name-card button:hover:not(:disabled) { background: #29b6f6; }
+        .name-card button:disabled { background: #546e7a; color: #90a4ae; cursor: not-allowed; }
+        .hidden { display: none !important; }
+        .intro-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; z-index: 900; background: #0f1923; background-size: cover; background-position: center; cursor: pointer; }
+        .intro-overlay.hidden { display: none; }
+        .intro-content { background: rgba(15,25,35,0.82); padding: 40px 32px; border-radius: 16px; text-align: center; max-width: 600px; width: 90%; }
+        .intro-content .intro-cat { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #4fc3f7; margin-bottom: 12px; }
+        .intro-content .intro-q { font-size: 1.2rem; color: #fff; line-height: 1.5; margin-bottom: 20px; }
+        .intro-content .intro-hint { font-size: 0.8rem; color: #8899aa; }
+        .audio-player { display: flex; align-items: center; gap: 12px; background: #1a1a2e; border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; }
+        .play-btn { width: 50px; height: 50px; border-radius: 50%; background: #4fc3f7; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; flex-shrink: 0; }
+        .play-btn:hover { background: #29b6f6; }
+        .play-btn svg { fill: #0f1923; width: 20px; height: 20px; }
+        .audio-info { flex: 1; color: #8899aa; font-size: 0.85rem; }
+        .audio-bar { width: 100%; height: 4px; background: #37474f; border-radius: 2px; margin-top: 6px; overflow: hidden; }
+        .audio-bar-fill { height: 100%; background: #4fc3f7; width: 0%; transition: width 0.1s linear; }
+        /* Tablet e smartphone larghi (< 768px) */
+        @media (max-width: 768px) {
+            body { padding: 16px; }
+            .container { max-width: 100%; }
+            .question-card { padding: 24px 20px; }
+            .header h1 { font-size: 1.4rem; }
+            .option-btn { padding: 16px 18px; font-size: 1rem; }
+        }
+        /* Smartphone standard (< 500px) */
+        @media (max-width: 500px) {
+            body { padding: 10px; }
+            .header h1 { font-size: 1.2rem; }
+            .header .subtitle { font-size: 0.8rem; }
+            .question-card { padding: 18px 14px; border-radius: 12px; }
+            .question-text { font-size: 1rem; line-height: 1.45; margin-bottom: 16px; }
+            .question-number { font-size: 0.7rem; }
+            .question-category { font-size: 0.65rem; padding: 2px 8px; }
+            .score-bar { padding: 10px 14px; border-radius: 10px; gap: 6px; }
+            .score-bar .score { font-size: 1.1rem; }
+            .score-bar .progress { font-size: 0.8rem; }
+            .timer-bar { width: 70px; }
+            .timer-text { font-size: 0.8rem; }
+            .option-btn { padding: 14px 14px; font-size: 0.95rem; border-radius: 8px; }
+            .btn { padding: 12px 18px; font-size: 0.9rem; }
+            .btn-raddoppio { padding: 8px 12px; font-size: 0.8rem; }
+            .btn-contest { padding: 8px 12px; font-size: 0.8rem; }
+            .intro-content { padding: 28px 18px; border-radius: 12px; }
+            .intro-content .intro-cat { font-size: 0.7rem; }
+            .intro-content .intro-q { font-size: 1rem; line-height: 1.4; }
+            .intro-content .intro-hint { font-size: 0.75rem; }
+            .feedback { font-size: 0.85rem; padding: 8px 12px; }
+            .name-card { padding: 28px 20px; }
+            .name-card h2 { font-size: 1.1rem; }
+            .summary-stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .stat-card { padding: 12px; }
+            .stat-card .stat-value { font-size: 1.2rem; }
+            .stat-card .stat-label { font-size: 0.65rem; }
+            .summary-list { padding: 12px; }
+            .summary-item { font-size: 0.8rem; }
+        }
+        /* Smartphone piccoli tipo iPhone SE (< 375px) */
+        @media (max-width: 375px) {
+            body { padding: 6px; }
+            .header h1 { font-size: 1.05rem; }
+            .question-card { padding: 14px 10px; }
+            .question-text { font-size: 0.92rem; }
+            .option-btn { padding: 12px 10px; font-size: 0.88rem; }
+            .score-bar { padding: 8px 10px; }
+            .score-bar .score { font-size: 1rem; }
+            .timer-bar { width: 60px; }
+            .btn { padding: 10px 14px; font-size: 0.85rem; }
+            .intro-content .intro-q { font-size: 0.92rem; }
+            .name-card { padding: 20px 14px; width: 95%; }
+            .summary-stats { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+        }
+    </style>
+    <link rel="stylesheet" href="/assets/skin/quiz-skin.css">
+</head>
+<body>
+    <div class="sfondo" id="sfondo" aria-hidden="true" hidden></div>
+    <div class="container">
+        <div class="header">
+            <h1>Quizzone — Puntata 61 — Harry Potter, seconda manche: libri contro film</h1>
+            <div class="subtitle">Allenamento per il contest del Cervellone: più difficile della prima</div>
+        </div>
+        <div class="score-bar" id="scoreBar">
+            <div class="score" id="scoreDisplay">0 punti</div>
+            <div class="streak-display" id="streakDisplay"></div>
+            <div style="text-align:center">
+                <div style="font-size:0.85rem;color:#8899aa;font-weight:600" id="playerNameDisplay"></div>
+                <div class="raddoppio-display" id="raddoppioDisplay">🔁 raddoppio disponibile</div>
+            </div>
+            <button class="btn-bgm" id="bgmToggleBtn" type="button" aria-label="Disattiva musica" title="Musica di sottofondo">🔊</button>
+            <div class="timer-container">
+                <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+                <div class="timer-text" id="timerText">20s</div>
+            </div>
+            <div class="progress" id="progressDisplay">1 / 45</div>
+        </div>
+        <div class="question-card" id="questionCard">
+            <div class="question-number" id="questionNumber"></div>
+            <div class="question-category" id="questionCategory"></div>
+            <div class="question-text" id="questionText"></div>
+            <div class="audio-player" id="audioPlayer" style="display:none">
+                <button class="play-btn" id="audioPlayBtn" aria-label="Riproduci audio"><svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg></button>
+                <div class="audio-info"><div id="audioStatus">Premi ▶ per ascoltare</div><div class="audio-bar"><div class="audio-bar-fill" id="audioBar"></div></div></div>
+            </div>
+            <div class="indizi" id="indiziBox" style="display:none">
+                <ol id="indiziLista" aria-live="polite" aria-label="Indizi"></ol>
+                <div class="indizi-comandi">
+                    <button class="btn btn-indizio" id="indizioBtn" type="button" disabled>Prossimo indizio</button>
+                    <span class="indizi-contatore" id="indiziContatore"></span>
+                    <span class="indizi-valore" id="indiziValore"></span>
+                </div>
+            </div>
+            <div class="options" id="optionsContainer" role="group" aria-label="Opzioni di risposta"></div>
+            <div class="feedback" id="feedback"></div>
+            <div class="explanation" id="explanationBox"></div>
+            <div class="btn-row" id="btnRow">
+                <button class="btn btn-primary" id="confirmBtn" disabled>Conferma</button>
+                <button class="btn btn-raddoppio" id="raddoppioBtn" style="display:none">🔁 Raddoppia questa risposta</button>
+                <button class="btn btn-contest" id="contestBtn" style="display:none">Contesta domanda</button>
+            </div>
+            <div class="contest-area" id="contestArea">
+                <textarea id="contestText" placeholder="Scrivi la tua contestazione..." aria-label="Campo contestazione"></textarea>
+                <button class="btn btn-secondary" id="saveContestBtn">Salva contestazione</button>
+            </div>
+            <div class="btn-row" style="margin-top:12px">
+                <button class="btn btn-primary" id="nextBtn" style="display:none">Prossima →</button>
+            </div>
+        </div>
+        <div class="summary" id="summary">
+            <h2>Riepilogo finale</h2>
+            <div class="summary-stats" id="summaryStats"></div>
+            <div class="summary-list" id="summaryList"></div>
+            <button class="share-btn" id="shareBtn">Condividi risultati</button>
+            <button class="save-btn" id="saveBtn">Salva come file di testo</button>
+            <button class="upload-btn" id="uploadBtn">☁️ Carica risultati online</button>
+            <div class="share-msg" id="shareMsg">Copiato negli appunti!</div>
+            <div class="upload-msg" id="uploadMsg"></div>
+            <a href="../index.html" class="home-btn" style="display:block;width:100%;padding:14px;margin-top:16px;background:#1a3a5c;color:#4fc3f7;border:2px solid #4fc3f7;border-radius:10px;font-size:1rem;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;">🏠 Torna alla selezione delle puntate</a>
+        </div>
+    </div>
+    <div class="name-overlay" id="nameOverlay">
+        <div class="name-card">
+            <h2>Quizzone — Puntata 61 — Harry Potter, seconda manche: libri contro film</h2>
+            <p>Inserisci il tuo nome per iniziare</p>
+            <input type="text" id="playerNameInput" placeholder="Il tuo nome..." autocomplete="off">
+            <button id="startBtn" disabled>Inizia il quiz</button>
+        </div>
+    </div>
+    <div class="intro-overlay hidden" id="introOverlay">
+        <div class="intro-content">
+            <div class="intro-cat" id="introCat"></div>
+            <div class="intro-q" id="introQ"></div>
+            <div class="intro-hint">Tocca per rispondere</div>
+        </div>
+    </div>
+<script>
+// ============================================================
+// QUIZ DATA — Sostituire solo questa sezione per ogni puntata
+// ============================================================
+const QUIZ_META = {
+    title: "Puntata 61 — Harry Potter, seconda manche: libri contro film",
+    filename: "quiz_puntata61_harry_potter2",
+    timerDefault: 20,
+    timerAudio: 30,
+    timerIndizi: 60,   // Indovina chi
+    puntiIndizi: [300, 250, 200, 150, 100],  // Indovina chi: punti con 1, 2, 3, 4 o 5 indizi usati
+    background: ["/assets/backgrounds/harry_potter/castello.webp", "/assets/backgrounds/harry_potter/foresta.webp", "/assets/backgrounds/harry_potter/cielo_verde.webp", "/assets/backgrounds/harry_potter/candele.webp", "/assets/backgrounds/harry_potter/treno.webp"]  // sfondi a tema, uno per domanda a rotazione
+};
+
+const questions = [{"q": "In che anno uscì nei cinema italiani La pietra filosofale?", "opts": ["Nel 2001", "Nel 1999", "Nel 2000", "Nel 2002"], "ans": 0, "cat": "hp_italia", "diff": 2, "expl": "Arrivò in sala il 6 dicembre, tre settimane dopo il Regno Unito. Nel dicembre 2021 tornò nei cinema italiani per il ventesimo anniversario."}, {"q": "Nel sesto libro, chi sostituisce Caramell come Ministro della Magia?", "opts": ["Kingsley Shacklebolt", "Pius O'Tusoe", "Barty Crouch", "Rufus Scrimgeour"], "ans": 3, "cat": "hp_sigle", "diff": 2, "expl": "Era il capo degli Auror e viene paragonato a un vecchio leone. Dopo la sua morte il posto passa a Pius O'Tusoe e infine a Kingsley Shacklebolt."}, {"q": "Nel sesto libro si scopre la storia della madre di Voldemort. Come si chiamava?", "opts": ["Walburga Black", "Bathilda Bath", "Ariana Silente", "Merope Gaunt"], "ans": 3, "cat": "hp_libri", "diff": 3, "expl": "Era una strega discendente di Salazar Serpeverde e si innamorò del Babbano Tom Riddle. Morì poco dopo il parto, in un orfanotrofio di Londra."}, {"q": "Nel sesto film, quale casa viene incendiata dai Mangiamorte, in una scena assente dal libro?", "opts": ["La casa dei Dursley", "Villa Conchiglia", "La Tana", "La casa di Lumacorno"], "ans": 2, "cat": "hp_confronto", "diff": 1, "expl": "Durante le vacanze di Natale arrivano Bellatrix e Fenrir Greyback, e Harry li insegue tra le canne. La casa dei Weasley torna in piedi nel film successivo."}, {"q": "A quale indirizzo di Londra si trova il quartier generale dell'Ordine della Fenice nel quinto film?", "opts": ["Privet Drive", "Notturn Alley", "Spinner's End", "Grimmauld Place"], "ans": 3, "cat": "hp_luoghi", "diff": 1, "expl": "È al numero 12, tra l'11 e il 13, e appare solo a chi conosce il segreto. La casa appartiene alla famiglia di Sirius Black."}, {"q": "Chi è la voce italiana di Harry in tutti i film della saga?", "opts": ["Davide Perino", "Alessio Puccio", "Giulio Renzi Ricci", "Flavio Aquilone"], "ans": 1, "cat": "hp_italia", "diff": 3, "expl": "Aveva già doppiato Daniel Radcliffe ne Il sarto di Panama. Flavio Aquilone è la voce di Draco e Davide Perino quella di Newt Scamander."}, {"q": "Quale scena dell'Ordine della Fenice è accompagnata da questa musica?", "opts": ["La morte di Sirius", "Il bacio tra Harry e Cho", "La fuga di Fred e George", "L'arrivo della Umbridge"], "ans": 2, "cat": "hp_musiche", "diff": 2, "audio": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1b/5f/34/1b5f341a-8b0e-b1b7-6106-15916dd62b53/mzaf_3493377982284468849.plus.aac.p.m4a", "expl": "Il brano di Nicholas Hooper si intitola Fireworks, fuochi d'artificio. I gemelli Weasley li lanciano nella sala degli esami prima di lasciare la scuola in volo."}, {"q": "Nel primo libro, chi ha ideato la prova delle pozioni con l'indovinello, assente nel film?", "opts": ["Severus Piton", "Albus Silente", "Filius Vitious", "Quirinus Raptor"], "ans": 0, "cat": "hp_confronto", "diff": 3, "expl": "È un problema di logica con sette bottiglie, e a risolverlo è Hermione. Nel film si passa direttamente dalla scacchiera gigante all'incontro con Raptor."}, {"q": "Nel primo Animali fantastici, chi si nasconde dietro l'aspetto di Percival Graves?", "opts": ["Theseus Scamander", "Gellert Grindelwald", "Albus Silente", "Credence Barebone"], "ans": 1, "cat": "hp_animali", "diff": 2, "expl": "Nel finale Newt lo smaschera e il volto di Colin Farrell lascia il posto a quello di Johnny Depp. Cercava il potere di un Obscuriale."}, {"q": "Nel quinto film, attraverso che cosa Harry entra al Ministero della Magia con il signor Weasley?", "opts": ["Una vetrina di negozio", "Un bagno pubblico", "Una cabina telefonica", "Un camino di marmo"], "ans": 2, "cat": "hp_luoghi", "diff": 2, "expl": "È l'ingresso dei visitatori e scende sottoterra come un ascensore. Nel libro il numero da comporre, 62442, sulla tastiera corrisponde alla parola magic."}, {"q": "Nel quarto libro, di che cosa si occupa il C.R.E.P.A., fondato da Hermione?", "opts": ["Dell'aiuto ai nati Babbani", "Della tutela dei lupi mannari", "Della protezione dei draghi", "Dei diritti degli elfi domestici"], "ans": 3, "cat": "hp_sigle", "diff": 1, "expl": "Hermione lo fonda dopo aver visto come viene trattata l'elfa Winky. In originale la sigla è S.P.E.W., che in inglese significa vomitare."}, {"q": "Chi si nasconde dietro il soprannome Ramoso sulla Mappa del Malandrino?", "opts": ["Sirius Black", "Peter Minus", "James Potter", "Remus Lupin"], "ans": 2, "cat": "hp_libri", "diff": 1, "expl": "Il soprannome viene dalle corna del cervo in cui si trasformava. Felpato è Sirius, Lunastorta è Lupin e Codaliscia è Minus."}, {"q": "Indovina chi", "indizi": [{"t": "vive in una casa di Londra nascosta ai Babbani."}, {"t": "fu costretto a bere una pozione terribile in una caverna."}, {"t": "borbotta insulti contro i suoi ospiti."}, {"t": "diventa gentile quando Harry gli regala un medaglione."}, {"t": "è l'elfo domestico della famiglia Black."}], "opts": ["Dobby", "Regulus Black", "Kreacher", "Sirius Black"], "ans": 2, "cat": "hp_indovina", "diff": 2, "time": 60, "expl": "Dopo la morte di Sirius lo eredita Harry, insieme alla casa. Nell'ultimo libro guida gli elfi di Hogwarts in battaglia, una scena che nel film non c'è."}, {"q": "Nel quarto libro, di che colore è l'abito di Hermione al Ballo del Ceppo?", "opts": ["Blu pervinca", "Rosa", "Verde smeraldo", "Bianco"], "ans": 0, "cat": "hp_confronto", "diff": 2, "expl": "Nel film la costumista Jany Temime lo fece diventare rosa, e servirono tre mesi per realizzarlo. In entrambe le versioni Hermione va al ballo con Viktor Krum."}, {"q": "Nei film di Animali fantastici, come si chiama l'Asticello che il protagonista porta nel taschino?", "opts": ["Pickett", "Teddy", "Dougal", "Frank"], "ans": 0, "cat": "hp_animali", "diff": 3, "expl": "Somiglia a un rametto verde e sa aprire le serrature. Dougal è il Demiguise, Frank l'Uccello del Tuono e Teddy lo Snaso."}, {"q": "A quale creatura è dedicato questo tema del secondo film?", "opts": ["Il cane Fuffi", "La fenice Fanny", "La civetta Edvige", "Il ragno Aragog"], "ans": 1, "cat": "hp_musiche", "diff": 1, "audio": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/96/77/eb/9677eb3c-b39d-098f-3684-f2d4fe996525/mzaf_5436813068284889731.plus.aac.p.m4a", "expl": "Il brano di John Williams si intitola Fawkes the Phoenix, dal nome inglese della fenice di Silente. Nel film Fanny salva Harry dal veleno del Basilisco."}, {"q": "Con quale nome Rowling firmò il manuale Gli animali fantastici: dove trovarli?", "opts": ["Kennilworthy Whisp", "Newt Scamander", "Beda il Bardo", "Robert Galbraith"], "ans": 1, "cat": "hp_animali", "diff": 1, "expl": "Uscito nel 2001, imita un testo scolastico di Hogwarts con le note scritte a mano da Harry e Ron. Gran parte del ricavato va in beneficenza a Comic Relief."}, {"q": "Nel settimo film, che cosa fanno Harry e Hermione nella tenda, in una scena assente dal libro?", "opts": ["Scrivono una lettera a Ron", "Preparano una torta", "Ballano insieme", "Giocano a scacchi"], "ans": 2, "cat": "hp_confronto", "diff": 1, "expl": "Ballano su O Children di Nick Cave, trasmessa dalla radio lasciata da Ron. La scena fu inventata dallo sceneggiatore Steve Kloves."}, {"q": "Nel settimo film, in quale villaggio Harry trova la tomba dei genitori?", "opts": ["Little Hangleton", "Godric's Hollow", "Hogsmeade", "Little Whinging"], "ans": 1, "cat": "hp_luoghi", "diff": 1, "expl": "Harry ci arriva con Hermione la vigilia di Natale. Il villaggio prende il nome da Godric Grifondoro, che vi nacque."}, {"q": "Nel quarto libro, in quale animale si trasforma di nascosto Rita Skeeter?", "opts": ["In uno scarabeo", "In un corvo", "In una vespa", "In una mosca"], "ans": 0, "cat": "hp_libri", "diff": 2, "expl": "È un'Animagus non registrata e così ascolta le conversazioni private. Hermione la scopre, la chiude in un barattolo e la costringe a smettere di scrivere."}, {"q": "Nel quarto libro, chi procura a Harry l'Algabranchia per la prova nel lago?", "opts": ["Hermione Granger", "Cedric Diggory", "Neville Paciock", "Dobby"], "ans": 3, "cat": "hp_confronto", "diff": 2, "expl": "Dobby la ruba dall'ufficio di Piton dopo aver ascoltato una conversazione recitata apposta dal falso Moody. Nel film il suo ruolo passa a Neville, appassionato di Erbologia."}, {"q": "Nel quarto libro, che cosa bisogna solleticare per entrare nelle cucine di Hogwarts?", "opts": ["Una zucca", "Una pera", "Un grappolo d'uva", "Una mela"], "ans": 1, "cat": "hp_libri", "diff": 2, "expl": "È dipinta in un quadro con una fruttiera: ridacchia e si trasforma in una maniglia. Nelle cucine lavorano gli elfi domestici, che preparano tutti i pasti della scuola."}, {"q": "Nel quinto libro, chi denuncia alla Umbridge l'Esercito di Silente?", "opts": ["Pansy Parkinson", "Cho Chang", "Marietta Edgecombe", "Zacharias Smith"], "ans": 2, "cat": "hp_confronto", "diff": 2, "expl": "Per un incantesimo di Hermione le spunta in faccia la scritta spia fatta di pustole. Nel film Marietta non c'è, e a parlare è Cho, costretta con il Veritaserum."}, {"q": "Nel secondo film, dove sbuca Harry quando sbaglia a usare la Metropolvere?", "opts": ["A Grimmauld Place", "A Hogsmeade", "A Notturn Alley", "Al Paiolo Magico"], "ans": 2, "cat": "hp_luoghi", "diff": 2, "expl": "Harry pronuncia male Diagon Alley e finisce da Magie Sinister, un negozio di oggetti oscuri. A riportarlo dai Weasley è Hagrid."}, {"q": "Nel quarto libro, a chi finiscono i mille galeoni vinti da Harry al Torneo Tremaghi?", "opts": ["Ai genitori di Cedric", "A Rubeus Hagrid", "Al San Mungo", "Ai gemelli Weasley"], "ans": 3, "cat": "hp_libri", "diff": 2, "expl": "Con quei soldi aprono il negozio di scherzi Tiri Vispi Weasley, dopo che i genitori di Cedric li avevano rifiutati. In cambio Harry chiede solo un nuovo abito da cerimonia per Ron."}, {"q": "Qual è il voto più alto che si può ottenere ai G.U.F.O.?", "opts": ["Accettabile", "Oltre Ogni Previsione", "Magistrale", "Eccezionale"], "ans": 3, "cat": "hp_sigle", "diff": 2, "expl": "Subito sotto viene Oltre Ogni Previsione, poi Accettabile. I voti insufficienti sono Scadente, Desolante e, il peggiore di tutti, Troll."}, {"q": "Nel film I segreti di Silente, di chi si scopre figlio Credence?", "opts": ["Di Aberforth Silente", "Di Albus Silente", "Di Theseus Scamander", "Di Gellert Grindelwald"], "ans": 0, "cat": "hp_animali", "diff": 3, "expl": "È quindi il nipote di Albus Silente, e non suo fratello come gli aveva fatto credere Grindelwald. Nella saga di Harry, Aberforth gestisce la locanda Testa di Porco."}, {"q": "In che anno fu pubblicato in Italia l'ultimo romanzo, I Doni della Morte?", "opts": ["Nel 2006", "Nel 2009", "Nel 2008", "Nel 2007"], "ans": 2, "cat": "hp_italia", "diff": 3, "expl": "Uscì il 5 gennaio, quasi sei mesi dopo l'edizione inglese del luglio 2007. La copertina italiana è di Serena Riglietti."}, {"q": "Nel quinto libro, chi propone il nome Esercito di Silente?", "opts": ["Ginny Weasley", "Cho Chang", "Neville Paciock", "Hermione Granger"], "ans": 0, "cat": "hp_sigle", "diff": 3, "expl": "Cho aveva appena suggerito Associazione di Difesa. Ginny tenne la stessa sigla inglese, D.A., per prendere in giro la più grande paura del Ministero."}, {"q": "Indovina chi", "indizi": [{"t": "soffre di vertigini."}, {"t": "alla finale della Coppa del Mondo di Quidditch tiene un posto che sembra vuoto."}, {"t": "viene cacciata dopo il ritrovamento di una bacchetta."}, {"t": "si consola con la Burrobirra nelle cucine di Hogwarts."}, {"t": "era l'elfa domestica della famiglia Crouch."}], "opts": ["Bertha Jorkins", "Winky", "Rita Skeeter", "Dobby"], "ans": 1, "cat": "hp_indovina", "diff": 3, "time": 60, "expl": "Quel posto era occupato da Barty Crouch Junior, nascosto da un Mantello dell'Invisibilità. Nel film Winky non compare e la storia dei Crouch è molto accorciata."}, {"q": "Nei film di Animali fantastici, come si chiama il governo magico degli Stati Uniti?", "opts": ["MACUSA", "Ilvermorny", "Nurmengard", "Wizengamot"], "ans": 0, "cat": "hp_animali", "diff": 2, "expl": "È la sigla inglese di Magico Congresso degli Stati Uniti d'America, per cui lavora Tina Goldstein. Ilvermorny è invece la scuola di magia nordamericana."}, {"q": "Quale dispettoso abitante di Hogwarts, presente in tutti i libri, non compare mai nei film?", "opts": ["Mirtilla Malcontenta", "La Signora Grassa", "Pix", "La Dama Grigia"], "ans": 2, "cat": "hp_libri", "diff": 1, "expl": "È un poltergeist, non un fantasma, e tormenta soprattutto il custode Gazza. Per il primo film le sue scene furono girate con l'attore Rik Mayall, ma vennero tagliate."}, {"q": "Quale film della saga ha questo brano come apertura della colonna sonora?", "opts": ["I Doni della Morte, parte 2", "L'Ordine della Fenice", "I Doni della Morte, parte 1", "Il principe mezzosangue"], "ans": 2, "cat": "hp_musiche", "diff": 2, "audio": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d8/57/61/d857619c-2369-8251-9872-723887abfc9f/mzaf_16652206452432754333.plus.aac.p.m4a", "expl": "Si intitola Obliviate, come l'incantesimo che cancella i ricordi. Lo compose Alexandre Desplat, qui alla sua prima colonna sonora per la saga."}, {"q": "Nel settimo libro, che cosa decide di fare Harry con la Bacchetta di Sambuco dopo la vittoria?", "opts": ["Riporla nella tomba di Silente", "Gettarla nel Lago Nero", "Affidarla alla McGranitt", "Spezzarla in due"], "ans": 0, "cat": "hp_confronto", "diff": 2, "expl": "Prima la usa per riparare la sua vecchia bacchetta, rotta a Godric's Hollow. Nel film invece la spezza e la butta dal ponte, senza aggiustare nulla."}, {"q": "Indovina chi", "indizi": [{"t": "è stato Caposcuola a Hogwarts."}, {"t": "porta un orecchino con una zanna e i capelli lunghi legati in una coda."}, {"t": "ha lavorato in Egitto per la banca Gringott."}, {"t": "un lupo mannaro gli ha sfregiato il volto."}, {"t": "è il maggiore dei fratelli Weasley e sposa Fleur."}], "opts": ["Remus Lupin", "Bill Weasley", "Percy Weasley", "Charlie Weasley"], "ans": 1, "cat": "hp_indovina", "diff": 2, "time": 60, "expl": "Nei libri lo si conosce già nel quarto volume, nei film solo nel settimo. Sullo schermo lo interpreta Domhnall Gleeson, figlio dell'attore che fa Moody."}, {"q": "Nel terzo film, che cosa parla a bordo del Nottetempo, anche se nel libro non c'è?", "opts": ["Un cappello a punta", "Un ritratto", "Un gargoyle di pietra", "Una testa rimpicciolita"], "ans": 3, "cat": "hp_confronto", "diff": 1, "expl": "È appesa al parabrezza e dà istruzioni all'autista con accento giamaicano. Le teste parlanti furono create per il film di Cuarón e non compaiono nei romanzi."}, {"q": "Nel quinto libro, chi prende il posto della Cooman come insegnante di Divinazione?", "opts": ["Aberforth Silente", "Rubeus Hagrid", "La professoressa Caporal", "Fiorenzo"], "ans": 3, "cat": "hp_libri", "diff": 2, "expl": "È un centauro e fa lezione in un'aula trasformata in foresta. Il suo branco lo considera un traditore e lo scaccia per aver accettato di lavorare per Silente."}, {"q": "Nel sesto libro, di chi è la casa di Spinner's End?", "opts": ["Di Horace Lumacorno", "Di Severus Piton", "Di Bellatrix Lestrange", "Di Lucius Malfoy"], "ans": 1, "cat": "hp_luoghi", "diff": 3, "expl": "È una via misera accanto a un fiume sporco e a una fabbrica abbandonata. Qui Narcissa Malfoy ottiene da Piton il Voto Infrangibile per proteggere Draco."}, {"q": "In quale anno di scuola si sostengono i G.U.F.O. a Hogwarts?", "opts": ["Al quinto", "Al settimo", "Al sesto", "Al terzo"], "ans": 0, "cat": "hp_sigle", "diff": 1, "expl": "La sigla sta per Giudizio Unico per Fattucchieri Ordinari. Al settimo anno arrivano invece i M.A.G.O., gli esami finali."}, {"q": "Chi firma la traduzione italiana del terzo libro, Il prigioniero di Azkaban?", "opts": ["Serena Riglietti", "Marina Astrologo", "Stefano Bartezzaghi", "Beatrice Masini"], "ans": 3, "cat": "hp_italia", "diff": 3, "expl": "Marina Astrologo aveva tradotto i primi due volumi. Masini, anche scrittrice, è stata finalista al Premio Strega nel 2010 con Bambini nel bosco."}, {"q": "Nel sesto libro, chi trova Harry immobilizzato sull'Espresso per Hogwarts?", "opts": ["Rubeus Hagrid", "Ninfadora Tonks", "Luna Lovegood", "Neville Paciock"], "ans": 1, "cat": "hp_confronto", "diff": 3, "expl": "Draco Malfoy gli aveva rotto il naso e lo aveva nascosto sotto il Mantello dell'Invisibilità. Nel film lo trova Luna, grazie ai suoi bizzarri occhiali."}, {"q": "Chi è l'unico professore fantasma di Hogwarts, assente dai film?", "opts": ["Il professor Kettleburn", "La professoressa Vector", "La professoressa Sinistra", "Il professor Rüf"], "ans": 3, "cat": "hp_libri", "diff": 2, "expl": "Insegna Storia della Magia e le sue lezioni sono celebri per la noia. Si racconta che si addormentò davanti al camino, morì e il giorno dopo andò a lezione senza il corpo."}, {"q": "Nel quinto film, di quale gruppo voluto dalla Umbridge fa parte Draco Malfoy?", "opts": ["I Ghermidori", "La Commissione per i Nati Babbani", "La Squadra d'Inquisizione", "Il Lumaclub"], "ans": 2, "cat": "hp_sigle", "diff": 2, "expl": "Gli studenti che ne fanno parte aiutano la Umbridge a dare la caccia all'Esercito di Silente. Nel libro possono anche togliere punti alle altre case."}, {"q": "In quale città si svolge il primo film di Animali fantastici?", "opts": ["Parigi", "Londra", "Chicago", "New York"], "ans": 3, "cat": "hp_animali", "diff": 1, "expl": "Newt Scamander ci arriva in nave con una valigia piena di creature. Il secondo film si sposta a Parigi e il terzo passa per Berlino e il Bhutan."}, {"q": "Nel quinto libro, che cosa si nasconde a Londra dietro un vecchio grande magazzino abbandonato?", "opts": ["L'ospedale San Mungo", "La casa della famiglia Black", "Il Ministero della Magia", "La redazione della Gazzetta del Profeta"], "ans": 0, "cat": "hp_luoghi", "diff": 3, "expl": "Si entra parlando a un manichino e attraversando la vetrina. Vi viene ricoverato Arthur Weasley, e Harry vi scopre anche i genitori di Neville."}];
+// Formato: [{q:"...", opts:["A","B","C","D"], ans:0-3, cat:"categoria",
+//   diff:1-3 (opzionale, default 2 = media; 1=facile, 3=difficile — le domande
+//   più difficili hanno un malus tempo più leggero, vedi getTimeDecay),
+//   audio:"base64..." (opzionale),
+//   time:secondi (opzionale, vince sui timer standard),
+//   indizi:[{t:"...", img:"url" (opzionale)}, x5] (Indovina chi: q = "Indovina chi")}, ...]
+
+// Immagini di sfondo per categoria (URL relativi a WebP esterni)
+const catBackgrounds = {"hp_confronto": "/assets/backgrounds/harry_potter/castello.webp", "hp_libri": "/assets/backgrounds/harry_potter/foresta.webp", "hp_sigle": "/assets/backgrounds/harry_potter/cielo_verde.webp", "hp_luoghi": "/assets/backgrounds/harry_potter/treno.webp", "hp_animali": "/assets/backgrounds/harry_potter/foresta.webp", "hp_italia": "/assets/backgrounds/harry_potter/candele.webp", "hp_indovina": "/assets/backgrounds/harry_potter/cielo_verde.webp", "hp_musiche": "/assets/backgrounds/harry_potter/candele.webp"};
+// Formato: {"geografia":"/assets/backgrounds/geografia_0.webp", ...}
+
+// Musica di background (file esterno, servito dal CDN)
+const BGM_SRC = "/assets/bgm_goblin_king.mp3";  // Kevin MacLeod, "The Path of the Goblin King", incompetech.com, CC BY 4.0
+// ============================================================
+
+const catColors = {
+    geografia:"#1a3a5c", tecnologia:"#0d3b2e", scienze:"#1b4d5c",
+    sport:"#5c2a0d", storia:"#4a3b1f", cibo:"#5c1a1a",
+    attualita:"#2a3545", matematica:"#1a2a1a", musica:"#3d1a4a",
+    cinema:"#3d0d0d", letteratura:"#3d2a1a", arte:"#2a2a4a",
+    inglese:"#1a1a4a", lingue:"#4a3a1a", anagrammi:"#2a3d1a",
+    dituttounpo:"#2a1a3d", lingua_italiana:"#1a3a5c",
+    hp_confronto:"#4a2a0d", hp_libri:"#3d2a1a", hp_sigle:"#5c0d1a", hp_luoghi:"#1a2a5c", hp_animali:"#0d4a2e", hp_italia:"#3d1a4a", hp_indovina:"#2a2a4a", hp_musiche:"#0d3d3d"
+};
+const catNames = {
+    geografia:"Geografia", tecnologia:"Tecnologia", scienze:"Scienze",
+    sport:"Sport", storia:"Storia", cibo:"Cibo e benessere",
+    attualita:"Attualità", matematica:"Matematica", musica:"Musica",
+    cinema:"Cinema", letteratura:"Letteratura", arte:"Arte",
+    inglese:"Inglese", lingue:"Lingue straniere", anagrammi:"Anagrammi",
+    dituttounpo:"Di tutto un po'", lingua_italiana:"Lingua italiana",
+    hp_confronto:"Harry Potter · Libro contro film", hp_libri:"Harry Potter · Solo nei libri", hp_sigle:"Harry Potter · Sigle e organizzazioni", hp_luoghi:"Harry Potter · Luoghi e indirizzi", hp_animali:"Harry Potter · Animali fantastici", hp_italia:"Harry Potter · Date ed edizioni italiane", hp_indovina:"Harry Potter · Indovina chi", hp_musiche:"Harry Potter · Musiche"
+};
+
+// I dati restano solo in memoria: tolto lo script, gli indizi non ancora
+// rivelati non sono nel DOM (regola anti-sbirciata).
+document.currentScript.remove();
+
+(function() {
+'use strict';
+function durataTimer(q){ return q.time||(q.audio?QUIZ_META.timerAudio:q.indizi?QUIZ_META.timerIndizi:QUIZ_META.timerDefault); }
+let playerName='', currentIndex=0, score=0, streak=0, maxStreak=0;
+let selectedOption=-1, answered=false;
+let timerInterval=null, timeLeft=20, startTime=0, results=[];
+let audioEl=null, audioStarted=false;
+let bgm=null, bgmMuted=false;
+
+// Raddoppio: 1 utilizzo per manche (blocco di 15 domande), attivabile
+// retroattivamente dopo aver visto l'esito della risposta.
+const MANCHE_SIZE=15;
+let raddoppioUsedPerManche=[];
+for(let i=0;i<Math.ceil(questions.length/MANCHE_SIZE);i++) raddoppioUsedPerManche.push(false);
+function getMancheIndex(i){ return Math.floor(i/MANCHE_SIZE); }
+
+const $ = id => document.getElementById(id);
+const nameOverlay=$('nameOverlay'), playerNameInput=$('playerNameInput'), startBtn=$('startBtn');
+const playerNameDisplay=$('playerNameDisplay'), introOverlay=$('introOverlay');
+const introCat=$('introCat'), introQ=$('introQ');
+const scoreDisplay=$('scoreDisplay'), streakDisplay=$('streakDisplay');
+const raddoppioDisplay=$('raddoppioDisplay'), timerFill=$('timerFill'), timerText=$('timerText');
+const bgmToggleBtn=$('bgmToggleBtn');
+const progressDisplay=$('progressDisplay'), questionCard=$('questionCard');
+const questionNumber=$('questionNumber'), questionCategory=$('questionCategory');
+const questionText=$('questionText'), optionsContainer=$('optionsContainer');
+const feedbackEl=$('feedback'), confirmBtn=$('confirmBtn'), raddoppioBtn=$('raddoppioBtn');
+const contestBtn=$('contestBtn'), contestArea=$('contestArea');
+const contestText=$('contestText'), saveContestBtn=$('saveContestBtn');
+const nextBtn=$('nextBtn'), summary=$('summary');
+const summaryStats=$('summaryStats'), summaryList=$('summaryList');
+const shareBtn=$('shareBtn'), saveFileBtn=$('saveBtn'), shareMsg=$('shareMsg');
+const audioPlayer=$('audioPlayer'), audioPlayBtn=$('audioPlayBtn');
+const audioBar=$('audioBar'), audioStatus=$('audioStatus');
+const indiziBox=$('indiziBox'), indiziLista=$('indiziLista');
+const indizioBtn=$('indizioBtn'), indiziContatore=$('indiziContatore'), indiziValore=$('indiziValore');
+
+playerNameInput.addEventListener('input', function(){ startBtn.disabled = this.value.trim().length===0; });
+playerNameInput.addEventListener('keydown', function(e){ if(e.key==='Enter'&&this.value.trim()) startQuiz(); });
+startBtn.addEventListener('click', startQuiz);
+
+function startQuiz(){
+    playerName=playerNameInput.value.trim(); if(!playerName)return;
+    playerNameDisplay.textContent=playerName; nameOverlay.classList.add('hidden');
+    // Start background music
+    if(BGM_SRC && !bgm){
+        bgm=new Audio(BGM_SRC); bgm.loop=true; bgm.volume=0.3; bgm.muted=bgmMuted;
+        bgm.play().catch(function(){});
+    }
+    showIntro();
+}
+
+bgmToggleBtn.addEventListener('click', function(){
+    bgmMuted=!bgmMuted;
+    if(bgm) bgm.muted=bgmMuted;
+    bgmToggleBtn.textContent=bgmMuted?'🔇':'🔊';
+    bgmToggleBtn.setAttribute('aria-label', bgmMuted?'Attiva musica':'Disattiva musica');
+});
+
+// Sfondo a tema dietro la scheda, sotto il velo blu notte della skin.
+function mostraSfondo(){
+    const s=QUIZ_META.background; if(!s||!s.length) return;
+    const el=$('sfondo'); el.hidden=false;
+    el.style.backgroundImage='url('+s[currentIndex%s.length]+')';
+}
+function showIntro(){
+    const q=questions[currentIndex];
+    mostraSfondo();
+    introCat.textContent=catNames[q.cat]||q.cat;
+    introQ.textContent=q.q;
+    // Set category background
+    const bg=catBackgrounds[q.cat];
+    if(bg){ introOverlay.style.backgroundImage='url('+bg+')'; introOverlay.style.background=''; introOverlay.style.backgroundSize='cover'; introOverlay.style.backgroundPosition='center'; introOverlay.style.backgroundImage='linear-gradient(rgba(15,25,35,0.3),rgba(15,25,35,0.3)),url('+bg+')'; }
+    else { introOverlay.style.backgroundImage='none'; introOverlay.style.background='#0f1923'; }
+    introOverlay.classList.remove('hidden');
+}
+introOverlay.addEventListener('click', function(){ introOverlay.classList.add('hidden'); showQuestion(); });
+
+function showQuestion(){
+    const q=questions[currentIndex];
+    const hasAudio=!!q.audio;
+    const timer=durataTimer(q);
+
+    questionNumber.textContent='Domanda '+(currentIndex+1)+' di '+questions.length;
+    questionCategory.textContent=catNames[q.cat]||q.cat;
+    questionCategory.style.background=catColors[q.cat]||'#333';
+    questionText.textContent=q.q;
+    progressDisplay.textContent=(currentIndex+1)+' / '+questions.length;
+
+    // Audio
+    if(hasAudio){
+        if(bgm) bgm.pause(); // Pause BGM during audio questions
+        audioPlayer.style.display='';
+        audioStarted=false;
+        audioStatus.textContent='Premi ▶ per ascoltare';
+        audioBar.style.width='0%';
+        setAudioBtn(false);
+        startTime=Date.now();
+        audioEl=new Audio(/^(data:|https?:)/.test(q.audio)?q.audio:'data:audio/mp3;base64,'+q.audio);
+        audioEl.addEventListener('timeupdate',function(){ if(this.duration) audioBar.style.width=(this.currentTime/this.duration*100)+'%'; });
+        audioEl.addEventListener('ended',function(){ if(this===audioEl){ audioStatus.textContent='Fine spezzone'; setAudioBtn(false); } });
+        audioEl.addEventListener('error',function(){ if(this===audioEl) audioUnavailable(); });
+    } else {
+        audioPlayer.style.display='none';
+        audioEl=null;
+    }
+
+    optionsContainer.innerHTML='';
+    // Question image (e.g. art questions with a painting)
+    const imgContainer = document.getElementById('questionImage');
+    if(q.img){
+        if(!imgContainer){ const d=document.createElement('div'); d.id='questionImage'; d.style.cssText='text-align:center;margin-bottom:16px;'; questionText.after(d); }
+        document.getElementById('questionImage').innerHTML='<img src="'+q.img+'" style="max-width:100%;max-height:300px;border-radius:10px;" alt="Immagine domanda">';
+    } else if(imgContainer){ imgContainer.innerHTML=''; }
+    // Hide credit from previous question
+    const creditEl = document.getElementById('imgCredit');
+    if(creditEl) creditEl.style.display='none';
+
+    q.opts.forEach(function(opt,i){
+        const btn=document.createElement('button');
+        btn.className='option-btn'; btn.textContent=opt;
+        btn.setAttribute('role','radio'); btn.setAttribute('aria-checked','false');
+        btn.addEventListener('click',function(){ selectOption(i); });
+        optionsContainer.appendChild(btn);
+    });
+
+    selectedOption=-1; answered=false;
+    confirmBtn.disabled=true; confirmBtn.style.display='';
+    nextBtn.style.display='none'; contestBtn.style.display='none';
+    contestArea.classList.remove('visible'); contestText.value='';
+    feedbackEl.classList.remove('visible','correct-fb','wrong-fb'); feedbackEl.innerHTML='';
+    var eb=document.getElementById('explanationBox');if(eb){eb.style.display='none';eb.textContent='';}
+    preparaIndizi(q);
+    raddoppioBtn.style.display='none'; raddoppioBtn.disabled=false;
+    const mIdx=getMancheIndex(currentIndex);
+    raddoppioDisplay.textContent=raddoppioUsedPerManche[mIdx]?'🔁 raddoppio usato in questa manche':'🔁 raddoppio disponibile';
+
+    if(hasAudio){ timerText.textContent='▶'; timerFill.style.width='100%'; timerFill.className='timer-fill'; playAudio(); }
+    else { startTimer(timer); }
+}
+
+// Indovina chi: primo indizio visibile all'apertura, gli altri solo a richiesta.
+// I punti dipendono da quanti indizi sono stati usati (QUIZ_META.puntiIndizi), non dal tempo.
+// Testo e immagine di un indizio entrano nel DOM solo quando viene rivelato.
+const ORDINALI=['Primo indizio','Secondo','Terzo','Quarto','Quinto'];
+let indiziRivelati=0;
+function preparaIndizi(q){
+    indiziRivelati=0; indiziLista.innerHTML=''; indizioBtn.disabled=true;
+    indiziBox.style.display=q.indizi?'':'none';
+    if(!q.indizi) return;
+    q.indizi.forEach(function(_,i){
+        const li=document.createElement('li');
+        li.className='coperto'; li.setAttribute('aria-label','Indizio '+(i+1)+' non ancora rivelato');
+        indiziLista.appendChild(li);
+    });
+    rivelaIndizio();
+}
+function rivelaIndizio(){
+    const indizi=questions[currentIndex].indizi, indizio=indizi[indiziRivelati];
+    const li=indiziLista.children[indiziRivelati], testo=document.createElement('span');
+    li.classList.remove('coperto'); li.removeAttribute('aria-label');
+    testo.textContent=indizio.t; li.appendChild(testo);
+    if(indizio.img){ const img=document.createElement('img'); img.src=indizio.img; img.alt=''; testo.appendChild(img); }
+    indiziRivelati++;
+    indiziContatore.textContent='Indizio '+indiziRivelati+' di '+indizi.length;
+    if(!answered) indiziValore.textContent='Vale '+QUIZ_META.puntiIndizi[indiziRivelati-1]+' punti';
+    indizioBtn.disabled=answered||indiziRivelati===indizi.length;
+}
+indizioBtn.addEventListener('click',rivelaIndizio);
+// Spazio o freccia destra. Lo spazio su un pulsante a fuoco resta il suo click nativo.
+document.addEventListener('keydown',function(e){
+    if(e.key!==' '&&e.key!=='ArrowRight') return;
+    if(indizioBtn.disabled||e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey) return;
+    if(e.target.closest('input,textarea')||(e.key===' '&&e.target.closest('button'))) return;
+    e.preventDefault(); rivelaIndizio();
+});
+// Testo completo per risultati e statistiche, identico alla riga del .md.
+function testoDomanda(q){
+    return q.indizi?q.q+'. '+q.indizi.map(function(x,i){ return ORDINALI[i]+': '+x.t; }).join(' '):q.q;
+}
+
+// Audio: parte dal click che apre la domanda; se il browser blocca l'autoplay
+// resta il pulsante. Il timer parte una sola volta e non si ferma con la pausa.
+const AUDIO_ICON_PLAY='<svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>';
+const AUDIO_ICON_PAUSE='<svg viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18"/><rect x="14" y="3" width="5" height="18"/></svg>';
+function setAudioBtn(playing){
+    audioPlayBtn.innerHTML=playing?AUDIO_ICON_PAUSE:AUDIO_ICON_PLAY;
+    audioPlayBtn.setAttribute('aria-label',playing?'Metti in pausa':'Riproduci audio');
+}
+function startAudioTimer(){
+    if(audioStarted) return;
+    audioStarted=true; startTimer(QUIZ_META.timerAudio);
+}
+function audioUnavailable(){
+    audioStatus.textContent='Audio non disponibile'; setAudioBtn(false);
+    if(!answered) startAudioTimer();
+}
+function playAudio(){
+    const el=audioEl; if(!el) return;
+    el.play().then(function(){
+        if(el!==audioEl) return;
+        if(answered){ el.pause(); return; }
+        audioStatus.textContent='In riproduzione...'; setAudioBtn(true);
+        startAudioTimer();
+    }).catch(function(e){
+        if(el!==audioEl||answered) return;
+        if(e&&e.name==='NotAllowedError') audioStatus.textContent='Premi ▶ per ascoltare';
+        else if(e&&e.name!=='AbortError') audioUnavailable();
+    });
+}
+audioPlayBtn.addEventListener('click',function(){
+    if(!audioEl||answered) return;
+    if(audioEl.paused) playAudio();
+    else { audioEl.pause(); audioStatus.textContent='In pausa'; setAudioBtn(false); }
+});
+function startTimer(duration){
+    timeLeft=duration; startTime=Date.now();
+    timerFill.style.width='100%'; timerFill.className='timer-fill'; timerText.textContent=duration+'s';
+    if(timerInterval) clearInterval(timerInterval);
+    timerInterval=setInterval(function(){
+        const elapsed=(Date.now()-startTime)/1000;
+        timeLeft=Math.max(0,duration-elapsed);
+        timerFill.style.width=(timeLeft/duration*100)+'%';
+        timerText.textContent=Math.ceil(timeLeft)+'s';
+        if(timeLeft<=5) timerFill.className='timer-fill danger';
+        else if(timeLeft<=10) timerFill.className='timer-fill warning';
+        else timerFill.className='timer-fill';
+        if(timeLeft<=0){ clearInterval(timerInterval); timerInterval=null; handleTimeout(); }
+    },100);
+}
+function stopTimer(){ if(timerInterval){clearInterval(timerInterval);timerInterval=null;} }
+
+function selectOption(i){ if(answered)return; selectedOption=i;
+    optionsContainer.querySelectorAll('.option-btn').forEach(function(b,j){
+        b.classList.toggle('selected',j===i); b.setAttribute('aria-checked',j===i?'true':'false');
+    }); confirmBtn.disabled=false; }
+
+confirmBtn.addEventListener('click',function(){ if(answered||selectedOption<0)return; stopTimer(); processAnswer(selectedOption); });
+function handleTimeout(){ if(answered)return; processAnswer(-1); }
+
+function getPenalty(){ if(score<0)return 25; if(score<=1000)return 75; if(score<=3000)return 150; return 300; }
+
+// Streak: bonus fissi a 3/5/7, poi un bonus crescente ogni 3 risposte
+// consecutive in più (10, 13, 16...), per premiare anche le serie lunghe
+// possibili su un quiz da 45 domande. Cap a +600 per non far esplodere il punteggio.
+function getStreakBonus(s){
+    if(s===3) return 50;
+    if(s===5) return 100;
+    if(s===7) return 200;
+    if(s>=10 && (s-7)%3===0){
+        const tier=(s-7)/3;
+        return Math.min(200+tier*100, 600);
+    }
+    return 0;
+}
+
+// Malus tempo sulle risposte corrette: quanto scende il punteggio da 300
+// (risposta immediata) al minimo, in base alla difficoltà della domanda.
+// Le domande più difficili hanno un malus più leggero (floor più alto).
+function getTimeDecay(diff){
+    if(diff===1) return 200; // facile: 300 -> 100
+    if(diff===3) return 100; // difficile: 300 -> 200
+    return 150;              // media / non specificata: 300 -> 150
+}
+
+function processAnswer(chosen){
+    answered=true;
+    const indizi=questions[currentIndex].indizi, indiziUsati=indizi?indiziRivelati:0;
+    while(indizi&&indiziRivelati<indizi.length) rivelaIndizio();
+    if(audioEl){ audioEl.pause(); setAudioBtn(false); audioStatus.textContent='Audio fermato'; }
+    const q=questions[currentIndex], correct=q.ans;
+    const elapsed=(Date.now()-startTime)/1000;
+    const maxTime=durataTimer(q);
+    const timeUsed=Math.min(elapsed,maxTime);
+    const isCorrect=chosen===correct, isTimeout=chosen===-1;
+
+    optionsContainer.querySelectorAll('.option-btn').forEach(function(b,i){
+        b.classList.add('disabled');
+        if(i===correct) b.classList.add('correct');
+        if(i===chosen&&!isCorrect) b.classList.add('wrong');
+    });
+
+    let pointsChange=0, streakBonus=0, fbText='';
+    if(isCorrect){
+        const decay=getTimeDecay(q.diff);
+        pointsChange=indizi?QUIZ_META.puntiIndizi[indiziUsati-1]:Math.max(300-decay,Math.round(300-(timeUsed/maxTime)*decay));
+        streak++; if(streak>maxStreak) maxStreak=streak;
+        streakBonus=getStreakBonus(streak);
+        score+=pointsChange+streakBonus;
+        fbText='✓ Corretto!<span class="points-change">+'+pointsChange+'</span>';
+        if(streakBonus>0) fbText+='<span class="streak-bonus">+'+streakBonus+' streak!</span>';
+        feedbackEl.className='feedback visible correct-fb';
+    } else {
+        const penalty=getPenalty();
+        pointsChange=-penalty; score+=pointsChange; streak=0;
+        fbText=isTimeout?'⏱ Tempo scaduto!':'✗ Sbagliato!';
+        fbText+='<span class="points-change">'+pointsChange+'</span>';
+        fbText+='<br><small>Corretta: '+q.opts[correct]+'</small>';
+        feedbackEl.className='feedback visible wrong-fb';
+    }
+    feedbackEl.innerHTML=fbText;
+    scoreDisplay.textContent=score+' punti';
+    streakDisplay.textContent=streak>=2?'🔥'+streak:'';
+    confirmBtn.style.display='none';
+    nextBtn.style.display=''; contestBtn.style.display='';
+
+    const mIdx=getMancheIndex(currentIndex);
+    raddoppioBtn.style.display=(isCorrect && !raddoppioUsedPerManche[mIdx])?'':'none';
+
+    // Show Unsplash credit after answer (if present)
+    if(q.credit){
+        let creditEl=document.getElementById('imgCredit');
+        if(!creditEl){ creditEl=document.createElement('div'); creditEl.id='imgCredit'; creditEl.style.cssText='text-align:center;font-size:0.7rem;color:#8899aa;margin-top:8px;'; const imgC=document.getElementById('questionImage'); if(imgC) imgC.after(creditEl); else questionText.after(creditEl); }
+        creditEl.innerHTML='📷 Photo by <a href="'+esc(q.credit.profile)+'" target="_blank" rel="noopener" style="color:#4fc3f7">'+esc(q.credit.name)+'</a> on <a href="'+esc(q.credit.url)+'" target="_blank" rel="noopener" style="color:#4fc3f7">Unsplash</a>';
+        creditEl.style.display='block';
+    }
+
+    results.push({index:currentIndex,question:testoDomanda(q),category:q.cat,options:q.opts,correct,chosen,isCorrect,isTimeout,points:pointsChange,streakBonus,doubled:false,timeUsed,indiziUsati,contest:''});
+}
+
+raddoppioBtn.addEventListener('click',function(){
+    if(!answered||raddoppioBtn.disabled) return;
+    const mIdx=getMancheIndex(currentIndex);
+    if(raddoppioUsedPerManche[mIdx]) return;
+    const r=results[results.length-1];
+    if(!r||!r.isCorrect||r.doubled) return;
+    const extra=r.points;
+    score+=extra; r.points+=extra; r.doubled=true;
+    raddoppioUsedPerManche[mIdx]=true;
+    scoreDisplay.textContent=score+' punti';
+    raddoppioDisplay.textContent='🔁 raddoppio usato in questa manche';
+    raddoppioBtn.disabled=true; raddoppioBtn.style.display='none';
+    feedbackEl.innerHTML+='<span class="streak-bonus">🔁 raddoppiato! +'+extra+'</span>';
+});
+
+contestBtn.addEventListener('click',function(){ contestArea.classList.toggle('visible'); });
+saveContestBtn.addEventListener('click',function(){ const t=contestText.value.trim(); if(t&&results.length>0) results[results.length-1].contest=t; contestArea.classList.remove('visible'); });
+
+nextBtn.addEventListener('click',function(){ if(audioEl){audioEl.pause();audioEl=null;} if(bgm&&bgm.paused) bgm.play().catch(function(){}); currentIndex++; if(currentIndex>=questions.length){ if(bgm){bgm.pause();bgm=null;} doUpload(true); showSummary(); } else showIntro(); });
+function showSummary(){
+    questionCard.style.display='none'; $('scoreBar').style.display='none'; summary.classList.add('visible');
+    const tot=results.length, corr=results.filter(r=>r.isCorrect).length;
+    const avgT=(results.reduce((s,r)=>s+r.timeUsed,0)/tot).toFixed(1);
+    summaryStats.innerHTML='<div class="stat-card"><div class="stat-value">'+score+'</div><div class="stat-label">Punteggio</div></div>'+
+        '<div class="stat-card"><div class="stat-value">'+corr+'/'+tot+'</div><div class="stat-label">Corrette</div></div>'+
+        '<div class="stat-card"><div class="stat-value">'+Math.round(corr/tot*100)+'%</div><div class="stat-label">Percentuale</div></div>'+
+        '<div class="stat-card"><div class="stat-value">'+maxStreak+'</div><div class="stat-label">Max Streak</div></div>'+
+        '<div class="stat-card"><div class="stat-value">'+avgT+'s</div><div class="stat-label">Tempo medio</div></div>';
+    let html='';
+    results.forEach(function(r,i){
+        const sc=r.isCorrect?'correct-r':'wrong-r';
+        const st=r.isCorrect?'✓ Corretto':(r.isTimeout?'⏱ Timeout':'✗ Sbagliato');
+        const pts=r.points>=0?'+'+r.points:''+r.points;
+        const bon=r.streakBonus>0?' (+'+r.streakBonus+' streak)':'';
+        const mult=(r.indiziUsati?' ('+r.indiziUsati+(r.indiziUsati===1?' indizio':' indizi')+')':'')+(r.doubled?' [🔁x2]':'');
+        const cont=r.contest?'<div class="q-contest">📝 '+esc(r.contest)+'</div>':'';
+        html+='<div class="summary-item" data-idx="'+i+'"><div class="q-head"><span class="q-num">#'+(i+1)+' - '+(catNames[r.category]||r.category)+'</span><span class="q-time">'+r.timeUsed.toFixed(1)+'s</span></div>'+
+            '<div class="q-result '+sc+'">'+st+' '+pts+bon+mult+'</div>'+
+            '<div class="q-explanation" id="exp-'+i+'"><strong>Domanda:</strong> '+esc(r.question)+'<br><strong>Corretta:</strong> '+esc(r.options[r.correct])+'<br>'+
+            (r.chosen>=0&&!r.isCorrect?'<strong>Tua:</strong> '+esc(r.options[r.chosen])+'<br>':'')+
+            '</div>'+cont+'</div>';
+    });
+    summaryList.innerHTML=html;
+    summaryList.addEventListener('click',function(e){ const item=e.target.closest('.summary-item'); if(!item)return; const exp=$('exp-'+item.dataset.idx); if(exp) exp.classList.toggle('visible'); });
+}
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+shareBtn.addEventListener('click',function(){
+    const corr=results.filter(r=>r.isCorrect).length;
+    let t='🎯 QUIZZONE — '+QUIZ_META.title+'\n👤 '+playerName+'\n🏆 '+score+' punti\n✅ '+corr+'/'+questions.length+'\n🔥 Max streak: '+maxStreak+'\n\n';
+    results.forEach(function(r,i){
+        const ic=r.isCorrect?'✅':(r.isTimeout?'⏱️':'❌');
+        const pts=r.points>=0?'+'+r.points:''+r.points;
+        const bon=r.streakBonus>0?' (+'+r.streakBonus+')':'';
+        const mult=r.doubled?' [🔁x2]':'';
+        t+=ic+' #'+(i+1)+' '+(catNames[r.category]||r.category)+' — '+pts+bon+mult+' ('+r.timeUsed.toFixed(1)+'s)\n';
+        if(r.contest) t+='   📝 '+r.contest+'\n';
+    });
+    navigator.clipboard.writeText(t).then(()=>{shareMsg.classList.add('visible');setTimeout(()=>shareMsg.classList.remove('visible'),3000);}).catch(()=>{
+        const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+        shareMsg.classList.add('visible');setTimeout(()=>shareMsg.classList.remove('visible'),3000);
+    });
+});
+
+saveFileBtn.addEventListener('click',function(){
+    const corr=results.filter(r=>r.isCorrect).length;
+    let t='QUIZZONE — '+QUIZ_META.title+'\nGiocatore: '+playerName+'\nPunteggio: '+score+'\nCorrette: '+corr+'/'+questions.length+'\nMax streak: '+maxStreak+'\n'+'='.repeat(50)+'\n\n';
+    results.forEach(function(r,i){
+        const st=r.isCorrect?'CORRETTO':(r.isTimeout?'TIMEOUT':'SBAGLIATO');
+        const pts=r.points>=0?'+'+r.points:''+r.points;
+        t+='#'+(i+1)+' ['+( catNames[r.category]||r.category)+'] '+st+' '+pts;
+        if(r.streakBonus>0) t+=' (+'+r.streakBonus+' streak)';
+        if(r.doubled) t+=' [🔁x2]';
+        t+=' ('+r.timeUsed.toFixed(1)+'s)\n  Q: '+r.question+'\n  Corretta: '+r.options[r.correct]+'\n';
+        if(r.chosen>=0&&!r.isCorrect) t+='  Tua: '+r.options[r.chosen]+'\n';
+        if(r.contest) t+='  CONTESTAZIONE: '+r.contest+'\n';
+        t+='\n';
+    });
+    const blob=new Blob([t],{type:'text/plain;charset=utf-8'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=QUIZ_META.filename+'_'+playerName.replace(/\s+/g,'_')+'.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+});
+
+// ============================================================
+// UPLOAD RISULTATI VIA CLOUDFLARE WORKER + D1 (dual-write)
+// Caricamento automatico e silenzioso a fine quiz, prima del riepilogo, per
+// qualunque nome: un giocatore nuovo si registra da solo. Il bottone compare
+// solo se il salvataggio su D1 fallisce e ritenta solo gli invii falliti, con
+// lo stesso uploadId (D1 e' idempotente). Il worker GitHub e' best-effort.
+const WORKER_URL='https://quiz-results.kerberozzo89.workers.dev';
+const D1_URL='https://skars-1.pages.dev/api/results';
+const uploadBtn=$('uploadBtn'),uploadMsg=$('uploadMsg');
+uploadBtn.style.display='none';
+let uploadDone=false,uploadInCorso=false,uploadDati=null;
+const inviati={worker:false,d1:false};
+function preparaUpload(){
+  if(uploadDati)return uploadDati;
+  const corr=results.filter(r=>r.isCorrect).length;
+  const avgTime=(results.reduce((s,r)=>s+r.timeUsed,0)/results.length).toFixed(1);
+  const now=new Date(),ts=now.toISOString();
+  const dp=now.getFullYear()+('0'+(now.getMonth()+1)).slice(-2)+('0'+now.getDate()).slice(-2)+'_'+('0'+now.getHours()).slice(-2)+('0'+now.getMinutes()).slice(-2)+('0'+now.getSeconds()).slice(-2);
+  const pName=playerName.trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+  const tsCompact=now.getUTCFullYear()+('0'+(now.getUTCMonth()+1)).slice(-2)+('0'+now.getUTCDate()).slice(-2)+'T'+('0'+now.getUTCHours()).slice(-2)+('0'+now.getUTCMinutes()).slice(-2)+('0'+now.getUTCSeconds()).slice(-2)+'Z';
+  const uploadId=QUIZ_META.filename+'_'+pName+'_'+tsCompact;
+  const resultsArr=results.map(function(r){return{question:r.question,category:r.category,correct:r.isCorrect,timeout:r.isTimeout,points:r.points,streakBonus:r.streakBonus,doubled:r.doubled,timeUsed:parseFloat(r.timeUsed.toFixed(1)),chosenOption:r.chosen>=0?r.options[r.chosen]:null,correctOption:Array.isArray(r.correct)?r.correct.map(function(c){return r.options[c]}).join(' / '):r.options[r.correct],contest:r.contest||null}});
+  const payload={quizId:QUIZ_META.filename,quizTitle:QUIZ_META.title,playerName:playerName,timestamp:ts,score:score,correct:corr,total:questions.length,percentage:Math.round(corr/questions.length*100),maxStreak:maxStreak,avgTime:parseFloat(avgTime),raddoppioStats:{usedCount:raddoppioUsedPerManche.filter(Boolean).length,totalManche:raddoppioUsedPerManche.length},results:resultsArr};
+  const filePath='stats/results/'+QUIZ_META.filename+'_'+pName+'_'+dp+'.json';
+  uploadDati={worker:{filePath:filePath,payload:payload,commitMessage:'Risultati: '+playerName+' - '+QUIZ_META.title},d1:{uploadId:uploadId,quizId:QUIZ_META.filename,quizTitle:QUIZ_META.title,playerName:playerName,timestamp:ts,score:score,correct:corr,total:questions.length,percentage:Math.round(corr/questions.length*100),maxStreak:maxStreak,avgTime:parseFloat(avgTime),raddoppioStats:{usedCount:raddoppioUsedPerManche.filter(Boolean).length,totalManche:raddoppioUsedPerManche.length},results:resultsArr}};
+  return uploadDati;
+}
+function invia(dest,url,body){
+  const opts={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+  let p;try{p=fetch(url,Object.assign({keepalive:true},opts));}catch(e){p=fetch(url,opts);}
+  return p.then(function(r){return r.json()}).then(function(d){if(!d.success)throw new Error(d.error||'Errore');inviati[dest]=true;}).catch(function(e){console.warn('[upload '+dest+']',e.message)});
+}
+function doUpload(silenzioso){
+  if(uploadDone||uploadInCorso||!playerName.trim())return;
+  uploadInCorso=true;
+  const dati=preparaUpload();
+  if(!silenzioso){uploadBtn.disabled=true;uploadBtn.textContent='Caricamento...';uploadMsg.className='upload-msg';uploadMsg.textContent='';}
+  const attesi=[];
+  if(!inviati.worker)attesi.push(invia('worker',WORKER_URL,dati.worker));
+  if(!inviati.d1)attesi.push(invia('d1',D1_URL,dati.d1));
+  Promise.all(attesi).then(function(){
+    uploadInCorso=false;
+    if(inviati.d1){uploadDone=true;uploadBtn.style.display='none';if(!silenzioso){uploadMsg.textContent='Risultati caricati!';uploadMsg.className='upload-msg visible success';}return;}
+    uploadBtn.style.display='';uploadBtn.disabled=false;uploadBtn.textContent='☁️ Riprova a caricare i risultati';
+    if(!silenzioso){uploadMsg.textContent='Caricamento non riuscito, riprova.';uploadMsg.className='upload-msg visible error';}
+  });
+}
+uploadBtn.addEventListener('click',function(){doUpload(false)});
+
+})();
+</script>
+</body>
+</html>
