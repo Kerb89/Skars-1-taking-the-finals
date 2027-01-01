@@ -98,10 +98,13 @@ In corso, non contrattualizzata in steering dedicata:
   identico al `.md` (`testoDomanda()` nel template).
 - **Meccanica**: il primo indizio è visibile all'apertura, gli altri 4 slot
   sono oscurati. "Prossimo indizio" (o spazio / →) ne rivela uno per volta,
-  con contatore "Indizio N di 5". Se nessuno lo preme, il successivo esce da
-  solo 10s dopo l'ultimo (`QUIZ_META.indizioOgni`). Il timer della domanda è di
-  60s (`QUIZ_META.timerIndizi`), anche per il calcolo dei punti. Alla risposta
-  il pulsante si disattiva e compaiono tutti.
+  con contatore "Indizio N di 5". Nessuna comparsa a tempo: gli
+  indizi escono solo a richiesta. Il timer della domanda è di 60s
+  (`QUIZ_META.timerIndizi`, o il campo `time` della singola domanda). Alla
+  risposta il pulsante si disattiva e compaiono tutti.
+- **Punteggio**: dipende da quanti indizi sono stati usati, non dal tempo né da
+  `diff`: 300, 250, 200, 150, 100 punti con 1, 2, 3, 4, 5 indizi
+  (`QUIZ_META.puntiIndizi`). Accanto al contatore si legge "Vale N punti".
 - **Anti-sbirciata**: testo e immagini non rivelati non stanno nel DOM e non
   vengono caricati. Per questo lo script della puntata si rimuove dal DOM
   all'avvio (`document.currentScript.remove()`): non toglierlo.
@@ -119,6 +122,13 @@ caricato dal template dopo lo `<style>` inline. Non è `assets/style.css`, che
 serve home e dashboard e ha regole su `body`/`header` incompatibili col quiz.
 Le puntate senza quel `<link>` restano com'erano. Ogni nuovo asset va
 registrato in `assets/skin/CREDITS.md` con fonte, autore e licenza.
+
+**Sfondi** (da P60): lo sfondo globale è blu notte. Con `QUIZ_META.background`
+(elenco di url, facoltativo) dietro la scheda ruotano immagini coerenti col tema
+della puntata, una per domanda, sotto un velo blu notte. Vanno tenute in tema
+(per Harry Potter: castello, campo di Quidditch, cielo col Marchio) senza
+togliere leggibilità: contrasto AA sul titolo, max 300KB l'una (gate `SFONDO`).
+Esempio di illustrazioni originali: `scripts/sfondi_harry_potter.py`.
 
 ## Bug noti da non regredire
 

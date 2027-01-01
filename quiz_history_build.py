@@ -30,6 +30,9 @@ import sys
 import unicodedata
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
+from indizi import testo_completo  # Indovina chi: domanda + indizi, come nel .md
+
 PUNTATE_DIR = Path("puntate")
 CORPUS_PATH = PUNTATE_DIR / "quiz_corpus.jsonl"
 
@@ -84,7 +87,7 @@ def extract_from_html(html_path: Path) -> list[dict]:
         results.append({
             "puntata": puntata,
             "num": i + 1,
-            "question": normalize_text(q.get("q", q.get("question", ""))),
+            "question": normalize_text(testo_completo(q) if "indizi" in q else q.get("q", q.get("question", ""))),
             "options": [normalize_text(o) for o in opts],
             "answer": normalize_text(answer_text),
             "answer_idx": ans_idx,

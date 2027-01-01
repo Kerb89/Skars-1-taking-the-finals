@@ -12,7 +12,7 @@ NON può garantire:
      INTERCETTATA (non inviata davvero), con payload JSON valido e
      tutti i campi obbligatori (incluso `contest` NON null)
   5. Zero errori in console durante l'intero flusso
-  6. Indovina chi: un indizio all'apertura, uno per click o in automatico, testo e immagini degli
+  6. Indovina chi: un indizio all'apertura, uno per click, mai a tempo, testo e immagini degli
      altri assenti dal DOM, pulsante disattivato alla fine e dopo la risposta
 
 USO:
@@ -310,8 +310,9 @@ def main():
 
         def verifica_indizi(num, indizi, ordine):
             """Prima domanda (e poi una sì e una no): 5 indizi a click. Le altre: tastiera,
-            uscita automatica, poi si risponde con 4 indizi su 5 rivelati."""
-            tempo = page.evaluate("[parseInt(document.querySelector('#timerText').textContent), QUIZ_META.timerIndizi]")
+            nessuna uscita a tempo, poi si risponde con 3 indizi su 5. Ritorna gli indizi usati."""
+            tempo = page.evaluate("n => [parseInt(document.querySelector('#timerText').textContent), "
+                                  "questions[n - 1].time || QUIZ_META.timerIndizi]", num)
             if not tempo[1] - 5 <= tempo[0] <= tempo[1]:
                 indizi_errori.append(f"INDIZI: D{num} timer a {tempo[0]}s, atteso {tempo[1]}s")
             controlla_indizi(num, indizi, 1)  # apertura = anche azzeramento dalla precedente
@@ -325,11 +326,15 @@ def main():
                 for attesi, tasto in ((2, "ArrowRight"), (3, "Space")):
                     page.keyboard.press(tasto)
                     controlla_indizi(num, indizi, attesi)
-                # Uscita automatica: attesa accorciata a 1s solo per il test
-                ogni = page.evaluate("() => { const v = QUIZ_META.indizioOgni; QUIZ_META.indizioOgni = 1; return v; }")
-                page.wait_for_timeout(1400)
-                page.evaluate("v => { QUIZ_META.indizioOgni = v; }", ogni)
-                controlla_indizi(num, indizi, 4)
+                # Nessuna uscita a tempo: orologio della pagina avanti di 30s, gli indizi restano 3
+                page.evaluate("() => { const o = Date.now; window.__ora = o; Date.now = () => o() + 30000; }")
+                page.wait_for_timeout(500)
+                scorso = page.evaluate("parseInt(document.querySelector('#timerText').textContent)")
+                if scorso > tempo[1] - 30:
+                    indizi_errori.append(f"INDIZI: D{num} il timer non scorre ({scorso}s)")
+                controlla_indizi(num, indizi, 3)
+                page.evaluate("() => { Date.now = window.__ora; }")
+            return len(indizi) if ordine % 2 == 0 else 3
 
         # ---- 3. Attraversa il quiz simulando risposte ------------------------
         # Il flusso reale: overlay intro (click) → opzioni visibili → click opzione
@@ -383,10 +388,12 @@ def main():
                         verifica_player(risposte_date + 1, audio_atteso)
                     indizi = indizi_quiz[risposte_date] if risposte_date < len(indizi_quiz) else None
                     if indizi:
-                        verifica_indizi(risposte_date + 1, indizi, indizi_visti)
+                        usati = verifica_indizi(risposte_date + 1, indizi, indizi_visti)
                         indizi_visti += 1
 
-                    opzioni.nth(visibili[0]).click(timeout=3000)
+                    # Indovina chi: si risponde giusto, per verificare i punti in base agli indizi
+                    scelta = page.evaluate("n => questions[n].ans", risposte_date) if indizi else visibili[0]
+                    opzioni.nth(scelta).click(timeout=3000)
                     risposte_date += 1
                     page.wait_for_timeout(300)
 
@@ -398,6 +405,11 @@ def main():
 
                     if indizi:
                         controlla_indizi(risposte_date, indizi, len(indizi), risposto=True)
+                        punti = page.evaluate("u => [document.querySelector('#feedback .points-change').textContent, "
+                                              "'+' + QUIZ_META.puntiIndizi[u - 1]]", usati)
+                        if punti[0] != punti[1]:
+                            indizi_errori.append(f"INDIZI: D{risposte_date} con {usati} indizi dà {punti[0]}, "
+                                                 f"atteso {punti[1]}")
 
                     if audio_atteso:
                         if (stato_player() or {}).get("paused"):
@@ -438,10 +450,10 @@ def main():
             if indizi_visti != n_indizi:
                 errori.append(f"INDIZI: controllati {indizi_visti} Indovina chi su {n_indizi}")
             elif n_indizi and not indizi_errori:
-                print(f"  OK    INDIZI: {n_indizi} Indovina chi: apertura, click, tastiera, automatico, "
+                print(f"  OK    INDIZI: {n_indizi} Indovina chi: apertura, click, tastiera, nessuna uscita a tempo, punti, "
                       "anti-sbirciata, blocco del pulsante e azzeramento")
             if n_indizi == 1:
-                print("  WARN  INDIZI: un solo Indovina chi, tastiera, uscita automatica e risposta anticipata non provate")
+                print("  WARN  INDIZI: un solo Indovina chi, tastiera, assenza di uscite a tempo e risposta anticipata non provate")
             if risposte_date == 0:
                 errori.append("ATTRAVERSAMENTO: nessuna opzione cliccabile dopo lo start")
             if not contest_eseguita:

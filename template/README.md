@@ -50,6 +50,8 @@ Le immagini sono file WebP compressi (20-40KB ciascuna) serviti come statici.
 Ogni puntata ruota l'immagine per categoria (indice = (puntata-1) % num_immagini).
 I file WebP si generano con: `python scripts/convert_backgrounds_webp.py`
 
+Sfondi a tema dietro la scheda: `background` in `QUIZ_META`, elenco di url (facoltativo; vuoto = solo blu notte).
+
 ## Immagini disponibili per categoria
 
 | Categoria | Opzioni |
@@ -79,7 +81,8 @@ geografia, tecnologia, scienze, sport, storia, cibo, attualita, matematica, musi
 ## Timer
 
 - Default: 20 secondi
-- Indovina chi: 60 secondi, un indizio automatico ogni 10
+- Indovina chi: 60 secondi, indizi solo a richiesta; punti in base agli indizi usati (`puntiIndizi`)
+- Singola domanda: campo `time` in secondi, vince sui valori sopra
 - Domande con audio: 30 secondi (parte quando si preme play)
 
 ## Workflow per generare una puntata

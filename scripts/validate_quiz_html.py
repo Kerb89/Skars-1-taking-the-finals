@@ -675,6 +675,8 @@ def check_indizi(questions, js, placeholders, rep):
     for i, q in enumerate(questions, start=1):
         if re.search(r"\bindizio:", str(q.get("q", "")), re.IGNORECASE):
             in_chiaro.append(i)
+        if "time" in q and not (isinstance(q["time"], int) and 5 <= q["time"] <= 300):
+            problemi.append(f"D{i}: time deve essere un intero tra 5 e 300 secondi")
         if "indizi" not in q:
             continue
         n += 1
@@ -689,11 +691,14 @@ def check_indizi(questions, js, placeholders, rep):
                                  or any(p in str(x["img"]).lower() for p in placeholders)):
                 problemi.append(f"D{i}: indizio {k} con img vuota o placeholder")
     if n and supportati:
-        tempi = [re.search(rf"\b{c}\s*:\s*(\d+)", js) for c in ("timerIndizi", "indizioOgni")]
-        if not all(tempi):
-            problemi.append("timerIndizi o indizioOgni assenti da QUIZ_META")
-        elif int(tempi[1].group(1)) * 4 >= int(tempi[0].group(1)):
-            problemi.append("con questi tempi il quinto indizio automatico non esce prima della fine del timer")
+        if not re.search(r"\btimerIndizi\s*:\s*\d+", js):
+            problemi.append("timerIndizi assente da QUIZ_META")
+        if "indizioOgni" in js:
+            problemi.append("indizioOgni presente: gli indizi escono solo a richiesta, mai a tempo")
+        m = re.search(r"\bpuntiIndizi\s*:\s*\[([\d,\s]+)\]", js)
+        punti = [int(x) for x in m.group(1).split(",")] if m else []
+        if len(punti) != 5 or punti[-1] <= 0 or any(a <= b for a, b in zip(punti, punti[1:])):
+            problemi.append("puntiIndizi deve avere 5 valori positivi strettamente decrescenti")
     if n and not supportati:
         problemi.append("campo `indizi` presente ma il template della puntata non lo gestisce")
     if in_chiaro and supportati:
@@ -757,6 +762,29 @@ def check_numerici_estremi(questions, rep):
                 "lato: alternare minimi e massimi (vedi quizzone-01, opzioni numeriche)")
     else:
         rep.passed("NUMERICI_ESTREMI", dettaglio)
+
+
+def check_sfondo(js, html_path, cfg, rep):
+    """QUIZ_META.background: elenco facoltativo di sfondi a tema. Ogni file deve esistere e pesare <= 300KB."""
+    m = re.search(r"\bbackground\s*:\s*(\[[^\]]*\])", js)
+    if not m:
+        return
+    try:
+        sfondi = json.loads(m.group(1))
+    except json.JSONDecodeError as e:
+        rep.err("SFONDO", f"QUIZ_META.background non valido: {e}")
+        return
+    problemi = []
+    for s in sfondi:
+        f = risolvi_media(s, html_path, cfg["media"]["root_repo"]) if isinstance(s, str) else False
+        if f is False:
+            problemi.append(f"file inesistente: {s}")
+        elif f and f.stat().st_size > 300 * 1024:
+            problemi.append(f"{s} supera 300KB")
+    for p in problemi:
+        rep.err("SFONDO", p)
+    if not problemi:
+        rep.passed("SFONDO", f"{len(sfondi)} sfondi a tema" if sfondi else "solo sfondo globale blu notte")
 
 
 def check_cat_backgrounds(js, rep):
@@ -967,6 +995,7 @@ def main():
     check_questions_json(js, cfg, rep)
     check_anagram_distrattori_quiz(js, rep)
     check_cat_backgrounds(js, rep)
+    check_sfondo(js, html_path, cfg, rep)
     check_media_weight(js, testo, rep)
     check_js_sintassi(js, cfg, rep)
 

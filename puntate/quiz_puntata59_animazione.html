@@ -177,6 +177,7 @@
     <link rel="stylesheet" href="/assets/skin/quiz-skin.css">
 </head>
 <body>
+    <div class="sfondo" id="sfondo" aria-hidden="true" hidden></div>
     <div class="container">
         <div class="header">
             <h1>Quizzone — Puntata 59 — Animation Movies, edizione nazional popolare</h1>
@@ -209,6 +210,7 @@
                 <div class="indizi-comandi">
                     <button class="btn btn-indizio" id="indizioBtn" type="button" disabled>Prossimo indizio</button>
                     <span class="indizi-contatore" id="indiziContatore"></span>
+                    <span class="indizi-valore" id="indiziValore"></span>
                 </div>
             </div>
             <div class="options" id="optionsContainer" role="group" aria-label="Opzioni di risposta"></div>
@@ -264,7 +266,8 @@ const QUIZ_META = {
     timerDefault: 20,
     timerAudio: 30,
     timerIndizi: 60,   // Indovina chi
-    indizioOgni: 10    // secondi dall'ultimo indizio al successivo automatico
+    puntiIndizi: [300, 250, 200, 150, 100],  // Indovina chi: punti con 1, 2, 3, 4 o 5 indizi usati
+    background: []     // sfondi a tema (url), uno per domanda a rotazione; vuoto = solo blu notte
 };
 
 const questions = [{"q": "Che cosa ha ingoiato il coccodrillo che insegue Capitan Uncino in Peter Pan del 1953?", "opts": ["Una sveglia", "Una campanella", "Un carillon", "Una bussola"], "ans": 0, "cat": "anim_disney", "diff": 1, "expl": "Il ticchettio della sveglia avverte Uncino ogni volta che il coccodrillo si avvicina. In originale il capitano e il signor Darling hanno la stessa voce, quella di Hans Conried."}, {"q": "Chi dà la voce italiana a Dory in Alla ricerca di Nemo del 2003?", "opts": ["Angela Finocchiaro", "Lella Costa", "Sabina Guzzanti", "Carla Signoris"], "ans": 3, "cat": "anim_voci", "diff": 2, "expl": "Carla Signoris presta la voce al pesciolino smemorato che in originale è di Ellen DeGeneres. Accanto a lei, nei panni di papà Marlin, c'è Luca Zingaretti."}, {"q": "In quale zoo vivono gli animali protagonisti di Madagascar, all'inizio del film del 2005?", "opts": ["Quello di Chicago", "Quello di San Diego", "Quello di Central Park", "Quello del Bronx"], "ans": 2, "cat": "anim_studi", "diff": 1, "expl": "Alex, Marty, Melman e Gloria sono le star dello zoo di Central Park, a New York. Tutto comincia quando la zebra Marty sogna di vedere la natura selvaggia."}, {"q": "Di che colore è Paura in Inside Out del 2015?", "opts": ["Blu", "Rosso", "Viola", "Verde"], "ans": 2, "cat": "anim_pixar", "diff": 2, "expl": "Ogni emozione nella mente di Riley ha il suo colore, e quello di Paura è il viola. Il blu è di Tristezza, il verde di Disgusto e il rosso di Rabbia."}, {"q": "Come si chiama il topolino che aiuta Dumbo nel film del 1941?", "opts": ["Bernardo", "Groviera", "Basil", "Timoteo"], "ans": 3, "cat": "anim_personaggi", "diff": 2, "expl": "Timoteo è il topolino del circo che convince Dumbo di poter volare. L'elefantino, invece, non pronuncia una sola parola in tutto il film."}, {"q": "Quale personaggio canta questa canzone?", "opts": ["Sebastian", "Scuttle", "Re Tritone", "Flounder"], "ans": 0, "cat": "anim_canzoni", "diff": 1, "expl": "In fondo al mar è cantata dal granchio Sebastian, che in Italia ha la voce di Ronny Grant. La canzone vinse l'Oscar insieme alla colonna sonora di Alan Menken.", "audio": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/60/e8/fc/60e8fca7-8d61-9789-8326-8eba57428602/mzaf_8862259882799514832.plus.aac.p.m4a"}, {"q": "Chi ha diretto La gabbianella e il gatto del 1998?", "opts": ["Enzo D'Alò", "Bruno Bozzetto", "Maurizio Nichetti", "Iginio Straffi"], "ans": 0, "cat": "anim_curiosita", "diff": 3, "expl": "Enzo D'Alò vinse per questo film un Nastro d'argento speciale. Il brano principale, So volare, è scritto e cantato da Ivana Spagna."}, {"q": "Quale dei sette nani è l'unico senza barba nel film Disney del 1937?", "opts": ["Mammolo", "Pisolo", "Eolo", "Cucciolo"], "ans": 3, "cat": "anim_disney", "diff": 1, "expl": "Cucciolo è il più giovane dei nani e si esprime soltanto a gesti. In originale si chiama Dopey."}, {"q": "Come si chiama il giovane vichingo che fa amicizia con Sdentato in Dragon Trainer del 2010?", "opts": ["Moccicoso", "Gambedipesce", "Stoick", "Hiccup"], "ans": 3, "cat": "anim_studi", "diff": 2, "expl": "Hiccup è il figlio di Stoick l'Immenso, capo del villaggio vichingo di Berk. Moccicoso e Gambedipesce sono suoi compagni nell'addestramento contro i draghi."}, {"q": "Come si chiama lo sguattero che il topo Remy guida tirandogli i capelli in Ratatouille del 2007?", "opts": ["Skinner", "Gusteau", "Linguini", "Django"], "ans": 2, "cat": "anim_pixar", "diff": 2, "expl": "Il nome completo del ragazzo è Alfredo Linguini. Nel corso del film si scopre che è il figlio del grande chef Gusteau, e quindi l'erede del ristorante."}, {"q": "Indovina chi", "indizi": [{"t": "il suo aspetto si ispira alla drag queen Divine."}, {"t": "nel 2023 ha il volto di Melissa McCarthy."}, {"t": "per ingannare un principe si fa chiamare Vanessa."}, {"t": "al suo servizio ci sono due murene."}, {"t": "ha i tentacoli e vuole per sé la voce di una sirena."}], "opts": ["Malefica", "Yzma", "Regina Grimilde", "Ursula"], "ans": 3, "cat": "anim_indovina", "diff": 2, "expl": "Ursula è la strega del mare della Sirenetta, uscita nel 1989. Per il suo carattere gli autori pensarono anche a Joan Collins nella serie Dynasty."}, {"q": "Chi dà la voce italiana al draghetto Mushu in Mulan del 1998?", "opts": ["Enrico Papi", "Teo Mammucari", "Amadeus", "Fiorello"], "ans": 0, "cat": "anim_voci", "diff": 2, "expl": "Enrico Papi doppia il personaggio che in originale è di Eddie Murphy. Nell'edizione italiana si sente anche Vittorio Matteucci, che canta la parte del soldato Yao."}, {"q": "Che animale è Tai Lung, il cattivo di Kung Fu Panda del 2008?", "opts": ["Una tigre siberiana", "Un leopardo delle nevi", "Un ghepardo asiatico", "Una pantera nera"], "ans": 1, "cat": "anim_personaggi", "diff": 3, "expl": "Tai Lung è l'ex allievo del maestro Shifu, che lo aveva cresciuto fin da neonato. Evade dalla prigione dopo vent'anni per impossessarsi della Pergamena del Drago."}, {"q": "Di quale cantante è grande fan la piccola Lilo in Lilo & Stitch del 2002?", "opts": ["Johnny Cash", "Chuck Berry", "Elvis Presley", "Frank Sinatra"], "ans": 2, "cat": "anim_disney", "diff": 2, "expl": "Lilo considera Elvis un cittadino modello e lo propone a Stitch come esempio da imitare. La colonna sonora del film contiene cinque canzoni del cantante."}, {"q": "In quale animale si trasforma la madre di Merida in Ribelle del 2012?", "opts": ["Una lupa", "Un'orsa", "Una cerva", "Una volpe"], "ans": 1, "cat": "anim_pixar", "diff": 1, "expl": "La regina Elinor cambia forma per colpa di un incantesimo chiesto dalla figlia a una strega. Il film vinse l'Oscar come miglior film d'animazione nel 2013."}, {"q": "Chi dà la voce italiana al pupazzo di neve Olaf in Frozen del 2013?", "opts": ["Max Giusti", "Pino Insegno", "Neri Marcorè", "Enrico Brignano"], "ans": 3, "cat": "anim_voci", "diff": 1, "expl": "Enrico Brignano canta anche Sognando l'estate, il brano solista di Olaf. In originale il pupazzo ha la voce di Josh Gad."}, {"q": "Come si chiama il pappagallo di Jafar in Aladdin del 1992?", "opts": ["Rajah", "Iago", "Abu", "Zazu"], "ans": 1, "cat": "anim_personaggi", "diff": 1, "expl": "Iago porta lo stesso nome del traditore nell'Otello di Shakespeare. Abu è la scimmietta di Aladdin e Rajah la tigre di Jasmine."}, {"q": "Con quale soprannome viene chiamato Artù ne La spada nella roccia del 1963?", "opts": ["Pulce", "Semola", "Fagiolo", "Briciola"], "ans": 1, "cat": "anim_disney", "diff": 1, "expl": "Il soprannome italiano viene dal colore biondo dei suoi capelli. Fu l'ultimo Classico uscito al cinema prima della morte di Walt Disney, nel 1966."}, {"q": "Come si chiama lo scoiattolo ossessionato dalla ghianda ne L'era glaciale del 2002?", "opts": ["Eddie", "Buck", "Crash", "Scrat"], "ans": 3, "cat": "anim_studi", "diff": 1, "expl": "In originale i versi di Scrat sono del regista Chris Wedge. Crash ed Eddie sono invece i due opossum che entrano nella saga dal secondo film."}, {"q": "Ascolta il brano: in quale città si svolge il film Disney da cui è tratto?", "opts": ["Roma", "New York", "Parigi", "Londra"], "ans": 2, "cat": "anim_canzoni", "diff": 1, "expl": "Alleluja, tutti jazzisti! è il momento in cui Scat Cat e la sua banda di randagi fanno festa in una soffitta di Parigi. È una canzone de Gli Aristogatti, film del 1970 ambientato nel 1910.", "audio": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/26/ff/44/26ff44c4-656e-de88-ca76-eab6eb75e44c/mzaf_6069304689710161501.plus.aac.p.m4a"}, {"q": "Che mestiere fa il padre di Belle ne La bella e la bestia del 1991?", "opts": ["L'orologiaio", "L'inventore", "Il mercante", "Il libraio"], "ans": 1, "cat": "anim_disney", "diff": 2, "expl": "Maurice si perde nel bosco mentre va a una fiera per mostrare la sua ultima invenzione. Nella fiaba classica, invece, il padre di Bella è un mercante."}, {"q": "Chi dà la voce italiana alla cattiva Scarlet in Minions del 2015?", "opts": ["Geppi Cucciari", "Paola Cortellesi", "Luciana Littizzetto", "Sabrina Impacciatore"], "ans": 2, "cat": "anim_voci", "diff": 2, "expl": "In originale Scarlet ha la voce di Sandra Bullock. In italiano il marito Herb è doppiato da Fabio Fazio, storico compagno televisivo di Littizzetto."}, {"q": "Che mestiere fa da generazioni la famiglia di Miguel in Coco del 2017?", "opts": ["I falegnami", "I fornai", "I sarti", "I calzolai"], "ans": 3, "cat": "anim_pixar", "diff": 2, "expl": "La trisavola Imelda aprì la bottega di scarpe dopo che il marito se ne era andato per fare il musicista. Da allora in casa la musica è vietata."}, {"q": "In quale scuola studiano le fate Winx, al cinema nel 2007 con Il segreto del regno perduto?", "opts": ["Domino", "Alfea", "Fonterossa", "Torrenuvola"], "ans": 1, "cat": "anim_curiosita", "diff": 2, "expl": "Torrenuvola è la scuola delle streghe e Fonterossa quella degli Specialisti. Il film fu diretto da Iginio Straffi, creatore della serie."}, {"q": "Chi è l'acerrimo nemico di Buzz in Toy Story 2 del 1999?", "opts": ["Zurg", "Sid", "Lotso", "Stinky Pete"], "ans": 0, "cat": "anim_personaggi", "diff": 2, "expl": "In una scena che fa il verso a Guerre stellari, l'imperatore Zurg rivela di essere il padre di Buzz. In originale la sua voce è del regista e sceneggiatore Andrew Stanton."}, {"q": "Con quale nome le tre fate crescono Aurora ne La bella addormentata nel bosco del 1959?", "opts": ["Biancarosa", "Rosarossa", "Fiordaliso", "Rosaspina"], "ans": 3, "cat": "anim_disney", "diff": 2, "expl": "Flora, Fauna e Serenella la nascondono nel bosco fino ai sedici anni per proteggerla da Malefica. Le musiche del film si basano sul balletto di Čajkovskij."}, {"q": "Indovina chi", "indizi": [{"t": "nasce in un libro illustrato di William Steig del 1990."}, {"t": "in originale ha la voce di Eddie Murphy."}, {"t": "una pozione lo trasforma in uno stallone bianco."}, {"t": "si innamora di una draghessa."}, {"t": "non sta mai zitto e il suo migliore amico è un orco."}], "opts": ["Pinocchio", "Ciuchino", "Zenzy", "Lupo Cattivo"], "ans": 1, "cat": "anim_indovina", "diff": 2, "expl": "In Italia Ciuchino ha la voce di Nanni Baldini, la stessa di Remy in Ratatouille. La trasformazione in stallone avviene in Shrek 2, grazie alla pozione della Fata Madrina."}, {"q": "Chi dà la voce italiana a Mufasa ne Il re leone del 1994?", "opts": ["Giancarlo Giannini", "Tullio Solenghi", "Gigi Proietti", "Vittorio Gassman"], "ans": 3, "cat": "anim_voci", "diff": 2, "expl": "In originale Mufasa ha la voce di James Earl Jones, la stessa di Darth Vader. Tullio Solenghi doppia invece il fratello Scar."}, {"q": "Come si chiama la formica protagonista di A Bug's Life del 1998?", "opts": ["Flik", "Heimlich", "Zeta", "Hopper"], "ans": 0, "cat": "anim_pixar", "diff": 3, "expl": "Flik è un inventore pasticcione che parte in cerca di guerrieri e torna con un gruppo di insetti da circo. Lo spunto è la favola della cicala e la formica."}, {"q": "Chi ha composto le musiche di Hercules del 1997?", "opts": ["Alan Menken", "James Newton Howard", "Randy Newman", "Hans Zimmer"], "ans": 0, "cat": "anim_curiosita", "diff": 3, "expl": "Alan Menken ha vinto otto premi Oscar, tutti legati a film Disney. Nell'edizione italiana di Hercules il protagonista ha la voce di Raoul Bova."}, {"q": "Chi adora gli unicorni nella saga di Cattivissimo me?", "opts": ["Margo", "Lucy", "Agnes", "Edith"], "ans": 2, "cat": "anim_studi", "diff": 2, "expl": "Agnes è la più piccola delle tre sorelle adottate da Gru nel film del 2010. Le bambine entrano nella storia vendendo biscotti a casa del rivale Vector."}, {"q": "Quale cantante ha composto le canzoni de Il re leone del 1994?", "opts": ["Peter Gabriel", "Elton John", "Phil Collins", "Sting"], "ans": 1, "cat": "anim_curiosita", "diff": 1, "expl": "Elton John scrisse le canzoni con il paroliere Tim Rice e vinse l'Oscar con Can You Feel the Love Tonight. Il tema strumentale è invece di Hans Zimmer."}, {"q": "Chi dà la voce al gatto Zorba ne La gabbianella e il gatto del 1998?", "opts": ["Leonardo Pieraccioni", "Diego Abatantuono", "Carlo Verdone", "Antonio Albanese"], "ans": 2, "cat": "anim_voci", "diff": 2, "expl": "Zorba è il gatto nero che promette di crescere la gabbianella e di insegnarle a volare. Antonio Albanese dà invece la voce al cattivo, il Grande Topo."}, {"q": "In quale cittadina finisce Saetta McQueen in Cars del 2006?", "opts": ["Carburator County", "Radiator Springs", "Thunder Hollow", "Ornament Valley"], "ans": 1, "cat": "anim_pixar", "diff": 1, "expl": "Radiator Springs si trova lungo la Route 66, svuotata dall'arrivo dell'autostrada. In originale il giudice Doc Hudson ha la voce di Paul Newman."}, {"q": "Qual è il secondo Classico Disney, secondo la numerazione ufficiale?", "opts": ["Pinocchio", "Fantasia", "Cenerentola", "Dumbo"], "ans": 0, "cat": "anim_disney", "diff": 3, "expl": "Pinocchio uscì nel 1940, pochi mesi prima di Fantasia. Vinse due Oscar, per la colonna sonora e per la canzone When You Wish Upon a Star."}, {"q": "Che animale è Flash, l'impiegato della motorizzazione in Zootropolis del 2016?", "opts": ["Un armadillo", "Un formichiere", "Una tartaruga", "Un bradipo"], "ans": 3, "cat": "anim_personaggi", "diff": 1, "expl": "Il nome è ironico, perché Flash parla e si muove lentissimo. In Italia lo doppia il conduttore Nicola Savino."}, {"q": "Che animale è Buster Moon, il proprietario del teatro in Sing del 2016?", "opts": ["Un procione", "Un panda", "Un vombato", "Un koala"], "ans": 3, "cat": "anim_studi", "diff": 3, "expl": "Per salvare il teatro dalla chiusura Buster organizza una gara di canto. In originale ha la voce di Matthew McConaughey."}, {"q": "Chi dà la voce italiana al mammut Manny ne L'era glaciale del 2002?", "opts": ["Claudio Bisio", "Leo Gullotta", "Antonio Albanese", "Pino Insegno"], "ans": 1, "cat": "anim_voci", "diff": 2, "expl": "Claudio Bisio è il bradipo Sid e Pino Insegno la tigre Diego. Proprio Insegno vinse per questo ruolo il Nastro d'argento al miglior doppiaggio."}, {"q": "Con quale oggetto si difende Rapunzel nel film Disney del 2010?", "opts": ["Una padella", "Un attizzatoio", "Un mattarello", "Una scopa"], "ans": 0, "cat": "anim_disney", "diff": 1, "expl": "Rapunzel usa la padella per tramortire il ladro Flynn, entrato di nascosto nella sua torre. Nell'edizione italiana la protagonista ha la voce di Laura Chiatti."}, {"q": "Con quale nome si fa chiamare Buddy Pine, il cattivo de Gli Incredibili del 2004?", "opts": ["Mirage", "Sindrome", "Siberius", "Bomb Voyage"], "ans": 1, "cat": "anim_personaggi", "diff": 2, "expl": "Da bambino Buddy voleva fare da spalla a Mr. Incredibile, che però lo respinse. Da adulto usa le sue invenzioni per vendicarsi dei supereroi."}, {"q": "Da quale film d'animazione viene questa canzone?", "opts": ["L'era glaciale 4", "Dragon Trainer 2", "Cattivissimo me 2", "Madagascar 3"], "ans": 2, "cat": "anim_canzoni", "diff": 2, "expl": "Happy di Pharrell Williams fu candidata all'Oscar come miglior canzone nel 2014. A vincere, però, fu Let It Go di Frozen.", "audio": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ed/a0/19/eda019cf-2794-66d1-208d-2e2e74c26c3d/mzaf_16469762943852039623.plus.aac.p.m4a"}, {"q": "Quale Classico Disney uscì subito dopo Il re leone?", "opts": ["Il gobbo di Notre Dame", "Pocahontas", "Hercules", "La bella e la bestia"], "ans": 1, "cat": "anim_disney", "diff": 2, "expl": "Pocahontas è del 1995 ed è il trentatreesimo Classico Disney. Vinse due Oscar, per la colonna sonora e per la canzone Colors of the Wind."}, {"q": "Come si chiama il regno dei genitori di Fiona in Shrek 2 del 2004?", "opts": ["Tanto Tanto Tempo Fa", "Molto Molto Lontano", "Duloc", "Isola Che Non C'è"], "ans": 1, "cat": "anim_studi", "diff": 2, "expl": "Shrek, Fiona e Ciuchino ci vanno invitati a un ballo in onore degli sposi. Duloc è invece la città di Lord Farquaad, nel primo film."}, {"q": "In quale città finisce Nemo dopo essere stato catturato dal sub nel film del 2003?", "opts": ["Brisbane", "Melbourne", "Sydney", "Perth"], "ans": 2, "cat": "anim_pixar", "diff": 2, "expl": "L'indirizzo che Dory ripete per tutto il viaggio è P. Sherman, 42 Wallaby Way, Sydney. Nemo si ritrova nell'acquario di uno studio dentistico."}, {"q": "Indovina chi", "indizi": [{"t": "il suo nome rende omaggio a un astronauta dell'Apollo 11."}, {"t": "un suo pupazzo è stato davvero sulla Stazione Spaziale Internazionale."}, {"t": "nel terzo film si mette a parlare spagnolo."}, {"t": "all'inizio crede di essere un vero ranger spaziale."}, {"t": "punta verso l'infinito e oltre."}], "opts": ["Mr. Potato", "Sceriffo Woody", "Stinky Pete", "Buzz Lightyear"], "ans": 3, "cat": "anim_indovina", "diff": 1, "expl": "L'astronauta è Buzz Aldrin, secondo uomo a camminare sulla Luna. In Italia Buzz ha la voce dell'attore Massimo Dapporto."}];
@@ -305,7 +308,7 @@ document.currentScript.remove();
 
 (function() {
 'use strict';
-function durataTimer(q){ return q.audio?QUIZ_META.timerAudio:q.indizi?QUIZ_META.timerIndizi:QUIZ_META.timerDefault; }
+function durataTimer(q){ return q.time||(q.audio?QUIZ_META.timerAudio:q.indizi?QUIZ_META.timerIndizi:QUIZ_META.timerDefault); }
 let playerName='', currentIndex=0, score=0, streak=0, maxStreak=0;
 let selectedOption=-1, answered=false;
 let timerInterval=null, timeLeft=20, startTime=0, results=[];
@@ -338,7 +341,7 @@ const shareBtn=$('shareBtn'), saveFileBtn=$('saveBtn'), shareMsg=$('shareMsg');
 const audioPlayer=$('audioPlayer'), audioPlayBtn=$('audioPlayBtn');
 const audioBar=$('audioBar'), audioStatus=$('audioStatus');
 const indiziBox=$('indiziBox'), indiziLista=$('indiziLista');
-const indizioBtn=$('indizioBtn'), indiziContatore=$('indiziContatore');
+const indizioBtn=$('indizioBtn'), indiziContatore=$('indiziContatore'), indiziValore=$('indiziValore');
 
 playerNameInput.addEventListener('input', function(){ startBtn.disabled = this.value.trim().length===0; });
 playerNameInput.addEventListener('keydown', function(e){ if(e.key==='Enter'&&this.value.trim()) startQuiz(); });
@@ -362,8 +365,15 @@ bgmToggleBtn.addEventListener('click', function(){
     bgmToggleBtn.setAttribute('aria-label', bgmMuted?'Attiva musica':'Disattiva musica');
 });
 
+// Sfondo a tema dietro la scheda, sotto il velo blu notte della skin.
+function mostraSfondo(){
+    const s=QUIZ_META.background; if(!s||!s.length) return;
+    const el=$('sfondo'); el.hidden=false;
+    el.style.backgroundImage='url('+s[currentIndex%s.length]+')';
+}
 function showIntro(){
     const q=questions[currentIndex];
+    mostraSfondo();
     introCat.textContent=catNames[q.cat]||q.cat;
     introQ.textContent=q.q;
     // Set category background
@@ -437,11 +447,11 @@ function showQuestion(){
     else { startTimer(timer); }
 }
 
-// Indovina chi: primo indizio visibile all'apertura, gli altri uno per click
-// oppure da soli dopo QUIZ_META.indizioOgni secondi (controllo in startTimer).
+// Indovina chi: primo indizio visibile all'apertura, gli altri solo a richiesta.
+// I punti dipendono da quanti indizi sono stati usati (QUIZ_META.puntiIndizi), non dal tempo.
 // Testo e immagine di un indizio entrano nel DOM solo quando viene rivelato.
 const ORDINALI=['Primo indizio','Secondo','Terzo','Quarto','Quinto'];
-let indiziRivelati=0, ultimoIndizio=0;
+let indiziRivelati=0;
 function preparaIndizi(q){
     indiziRivelati=0; indiziLista.innerHTML=''; indizioBtn.disabled=true;
     indiziBox.style.display=q.indizi?'':'none';
@@ -459,8 +469,9 @@ function rivelaIndizio(){
     li.classList.remove('coperto'); li.removeAttribute('aria-label');
     testo.textContent=indizio.t; li.appendChild(testo);
     if(indizio.img){ const img=document.createElement('img'); img.src=indizio.img; img.alt=''; testo.appendChild(img); }
-    indiziRivelati++; ultimoIndizio=Date.now();
+    indiziRivelati++;
     indiziContatore.textContent='Indizio '+indiziRivelati+' di '+indizi.length;
+    if(!answered) indiziValore.textContent='Vale '+QUIZ_META.puntiIndizi[indiziRivelati-1]+' punti';
     indizioBtn.disabled=answered||indiziRivelati===indizi.length;
 }
 indizioBtn.addEventListener('click',rivelaIndizio);
@@ -519,7 +530,6 @@ function startTimer(duration){
         timeLeft=Math.max(0,duration-elapsed);
         timerFill.style.width=(timeLeft/duration*100)+'%';
         timerText.textContent=Math.ceil(timeLeft)+'s';
-        if(!indizioBtn.disabled&&Date.now()-ultimoIndizio>=QUIZ_META.indizioOgni*1000) rivelaIndizio();
         if(timeLeft<=5) timerFill.className='timer-fill danger';
         else if(timeLeft<=10) timerFill.className='timer-fill warning';
         else timerFill.className='timer-fill';
@@ -563,7 +573,7 @@ function getTimeDecay(diff){
 
 function processAnswer(chosen){
     answered=true;
-    const indizi=questions[currentIndex].indizi;
+    const indizi=questions[currentIndex].indizi, indiziUsati=indizi?indiziRivelati:0;
     while(indizi&&indiziRivelati<indizi.length) rivelaIndizio();
     if(audioEl){ audioEl.pause(); setAudioBtn(false); audioStatus.textContent='Audio fermato'; }
     const q=questions[currentIndex], correct=q.ans;
@@ -581,7 +591,7 @@ function processAnswer(chosen){
     let pointsChange=0, streakBonus=0, fbText='';
     if(isCorrect){
         const decay=getTimeDecay(q.diff);
-        pointsChange=Math.max(300-decay,Math.round(300-(timeUsed/maxTime)*decay));
+        pointsChange=indizi?QUIZ_META.puntiIndizi[indiziUsati-1]:Math.max(300-decay,Math.round(300-(timeUsed/maxTime)*decay));
         streak++; if(streak>maxStreak) maxStreak=streak;
         streakBonus=getStreakBonus(streak);
         score+=pointsChange+streakBonus;
@@ -613,7 +623,7 @@ function processAnswer(chosen){
         creditEl.style.display='block';
     }
 
-    results.push({index:currentIndex,question:testoDomanda(q),category:q.cat,options:q.opts,correct,chosen,isCorrect,isTimeout,points:pointsChange,streakBonus,doubled:false,timeUsed,contest:''});
+    results.push({index:currentIndex,question:testoDomanda(q),category:q.cat,options:q.opts,correct,chosen,isCorrect,isTimeout,points:pointsChange,streakBonus,doubled:false,timeUsed,indiziUsati,contest:''});
 }
 
 raddoppioBtn.addEventListener('click',function(){
@@ -650,7 +660,7 @@ function showSummary(){
         const st=r.isCorrect?'✓ Corretto':(r.isTimeout?'⏱ Timeout':'✗ Sbagliato');
         const pts=r.points>=0?'+'+r.points:''+r.points;
         const bon=r.streakBonus>0?' (+'+r.streakBonus+' streak)':'';
-        const mult=r.doubled?' [🔁x2]':'';
+        const mult=(r.indiziUsati?' ('+r.indiziUsati+(r.indiziUsati===1?' indizio':' indizi')+')':'')+(r.doubled?' [🔁x2]':'');
         const cont=r.contest?'<div class="q-contest">📝 '+esc(r.contest)+'</div>':'';
         html+='<div class="summary-item" data-idx="'+i+'"><div class="q-head"><span class="q-num">#'+(i+1)+' - '+(catNames[r.category]||r.category)+'</span><span class="q-time">'+r.timeUsed.toFixed(1)+'s</span></div>'+
             '<div class="q-result '+sc+'">'+st+' '+pts+bon+mult+'</div>'+

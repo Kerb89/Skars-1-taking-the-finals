@@ -177,6 +177,7 @@
     <link rel="stylesheet" href="/assets/skin/quiz-skin.css">
 </head>
 <body>
+    <div class="sfondo" id="sfondo" aria-hidden="true" hidden></div>
     <div class="container">
         <div class="header">
             <h1>Quizzone — {{PUNTATA_TITLE}}</h1>
@@ -209,6 +210,7 @@
                 <div class="indizi-comandi">
                     <button class="btn btn-indizio" id="indizioBtn" type="button" disabled>Prossimo indizio</button>
                     <span class="indizi-contatore" id="indiziContatore"></span>
+                    <span class="indizi-valore" id="indiziValore"></span>
                 </div>
             </div>
             <div class="options" id="optionsContainer" role="group" aria-label="Opzioni di risposta"></div>
@@ -264,7 +266,8 @@ const QUIZ_META = {
     timerDefault: 20,
     timerAudio: 30,
     timerIndizi: 60,   // Indovina chi
-    indizioOgni: 10    // secondi dall'ultimo indizio al successivo automatico
+    puntiIndizi: [300, 250, 200, 150, 100],  // Indovina chi: punti con 1, 2, 3, 4 o 5 indizi usati
+    background: []     // sfondi a tema (url), uno per domanda a rotazione; vuoto = solo blu notte
 };
 
 const questions = {{QUESTIONS_JSON}};
@@ -272,6 +275,7 @@ const questions = {{QUESTIONS_JSON}};
 //   diff:1-3 (opzionale, default 2 = media; 1=facile, 3=difficile — le domande
 //   più difficili hanno un malus tempo più leggero, vedi getTimeDecay),
 //   audio:"base64..." (opzionale),
+//   time:secondi (opzionale, vince sui timer standard),
 //   indizi:[{t:"...", img:"url" (opzionale)}, x5] (Indovina chi: q = "Indovina chi")}, ...]
 
 // Immagini di sfondo per categoria (URL relativi a WebP esterni)
@@ -305,7 +309,7 @@ document.currentScript.remove();
 
 (function() {
 'use strict';
-function durataTimer(q){ return q.audio?QUIZ_META.timerAudio:q.indizi?QUIZ_META.timerIndizi:QUIZ_META.timerDefault; }
+function durataTimer(q){ return q.time||(q.audio?QUIZ_META.timerAudio:q.indizi?QUIZ_META.timerIndizi:QUIZ_META.timerDefault); }
 let playerName='', currentIndex=0, score=0, streak=0, maxStreak=0;
 let selectedOption=-1, answered=false;
 let timerInterval=null, timeLeft=20, startTime=0, results=[];
@@ -338,7 +342,7 @@ const shareBtn=$('shareBtn'), saveFileBtn=$('saveBtn'), shareMsg=$('shareMsg');
 const audioPlayer=$('audioPlayer'), audioPlayBtn=$('audioPlayBtn');
 const audioBar=$('audioBar'), audioStatus=$('audioStatus');
 const indiziBox=$('indiziBox'), indiziLista=$('indiziLista');
-const indizioBtn=$('indizioBtn'), indiziContatore=$('indiziContatore');
+const indizioBtn=$('indizioBtn'), indiziContatore=$('indiziContatore'), indiziValore=$('indiziValore');
 
 playerNameInput.addEventListener('input', function(){ startBtn.disabled = this.value.trim().length===0; });
 playerNameInput.addEventListener('keydown', function(e){ if(e.key==='Enter'&&this.value.trim()) startQuiz(); });
@@ -362,8 +366,15 @@ bgmToggleBtn.addEventListener('click', function(){
     bgmToggleBtn.setAttribute('aria-label', bgmMuted?'Attiva musica':'Disattiva musica');
 });
 
+// Sfondo a tema dietro la scheda, sotto il velo blu notte della skin.
+function mostraSfondo(){
+    const s=QUIZ_META.background; if(!s||!s.length) return;
+    const el=$('sfondo'); el.hidden=false;
+    el.style.backgroundImage='url('+s[currentIndex%s.length]+')';
+}
 function showIntro(){
     const q=questions[currentIndex];
+    mostraSfondo();
     introCat.textContent=catNames[q.cat]||q.cat;
     introQ.textContent=q.q;
     // Set category background
@@ -437,11 +448,11 @@ function showQuestion(){
     else { startTimer(timer); }
 }
 
-// Indovina chi: primo indizio visibile all'apertura, gli altri uno per click
-// oppure da soli dopo QUIZ_META.indizioOgni secondi (controllo in startTimer).
+// Indovina chi: primo indizio visibile all'apertura, gli altri solo a richiesta.
+// I punti dipendono da quanti indizi sono stati usati (QUIZ_META.puntiIndizi), non dal tempo.
 // Testo e immagine di un indizio entrano nel DOM solo quando viene rivelato.
 const ORDINALI=['Primo indizio','Secondo','Terzo','Quarto','Quinto'];
-let indiziRivelati=0, ultimoIndizio=0;
+let indiziRivelati=0;
 function preparaIndizi(q){
     indiziRivelati=0; indiziLista.innerHTML=''; indizioBtn.disabled=true;
     indiziBox.style.display=q.indizi?'':'none';
@@ -459,8 +470,9 @@ function rivelaIndizio(){
     li.classList.remove('coperto'); li.removeAttribute('aria-label');
     testo.textContent=indizio.t; li.appendChild(testo);
     if(indizio.img){ const img=document.createElement('img'); img.src=indizio.img; img.alt=''; testo.appendChild(img); }
-    indiziRivelati++; ultimoIndizio=Date.now();
+    indiziRivelati++;
     indiziContatore.textContent='Indizio '+indiziRivelati+' di '+indizi.length;
+    if(!answered) indiziValore.textContent='Vale '+QUIZ_META.puntiIndizi[indiziRivelati-1]+' punti';
     indizioBtn.disabled=answered||indiziRivelati===indizi.length;
 }
 indizioBtn.addEventListener('click',rivelaIndizio);
@@ -519,7 +531,6 @@ function startTimer(duration){
         timeLeft=Math.max(0,duration-elapsed);
         timerFill.style.width=(timeLeft/duration*100)+'%';
         timerText.textContent=Math.ceil(timeLeft)+'s';
-        if(!indizioBtn.disabled&&Date.now()-ultimoIndizio>=QUIZ_META.indizioOgni*1000) rivelaIndizio();
         if(timeLeft<=5) timerFill.className='timer-fill danger';
         else if(timeLeft<=10) timerFill.className='timer-fill warning';
         else timerFill.className='timer-fill';
@@ -563,7 +574,7 @@ function getTimeDecay(diff){
 
 function processAnswer(chosen){
     answered=true;
-    const indizi=questions[currentIndex].indizi;
+    const indizi=questions[currentIndex].indizi, indiziUsati=indizi?indiziRivelati:0;
     while(indizi&&indiziRivelati<indizi.length) rivelaIndizio();
     if(audioEl){ audioEl.pause(); setAudioBtn(false); audioStatus.textContent='Audio fermato'; }
     const q=questions[currentIndex], correct=q.ans;
@@ -581,7 +592,7 @@ function processAnswer(chosen){
     let pointsChange=0, streakBonus=0, fbText='';
     if(isCorrect){
         const decay=getTimeDecay(q.diff);
-        pointsChange=Math.max(300-decay,Math.round(300-(timeUsed/maxTime)*decay));
+        pointsChange=indizi?QUIZ_META.puntiIndizi[indiziUsati-1]:Math.max(300-decay,Math.round(300-(timeUsed/maxTime)*decay));
         streak++; if(streak>maxStreak) maxStreak=streak;
         streakBonus=getStreakBonus(streak);
         score+=pointsChange+streakBonus;
@@ -613,7 +624,7 @@ function processAnswer(chosen){
         creditEl.style.display='block';
     }
 
-    results.push({index:currentIndex,question:testoDomanda(q),category:q.cat,options:q.opts,correct,chosen,isCorrect,isTimeout,points:pointsChange,streakBonus,doubled:false,timeUsed,contest:''});
+    results.push({index:currentIndex,question:testoDomanda(q),category:q.cat,options:q.opts,correct,chosen,isCorrect,isTimeout,points:pointsChange,streakBonus,doubled:false,timeUsed,indiziUsati,contest:''});
 }
 
 raddoppioBtn.addEventListener('click',function(){
@@ -650,7 +661,7 @@ function showSummary(){
         const st=r.isCorrect?'✓ Corretto':(r.isTimeout?'⏱ Timeout':'✗ Sbagliato');
         const pts=r.points>=0?'+'+r.points:''+r.points;
         const bon=r.streakBonus>0?' (+'+r.streakBonus+' streak)':'';
-        const mult=r.doubled?' [🔁x2]':'';
+        const mult=(r.indiziUsati?' ('+r.indiziUsati+(r.indiziUsati===1?' indizio':' indizi')+')':'')+(r.doubled?' [🔁x2]':'');
         const cont=r.contest?'<div class="q-contest">📝 '+esc(r.contest)+'</div>':'';
         html+='<div class="summary-item" data-idx="'+i+'"><div class="q-head"><span class="q-num">#'+(i+1)+' - '+(catNames[r.category]||r.category)+'</span><span class="q-time">'+r.timeUsed.toFixed(1)+'s</span></div>'+
             '<div class="q-result '+sc+'">'+st+' '+pts+bon+mult+'</div>'+
