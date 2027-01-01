@@ -12,7 +12,13 @@ per questo progetto in `quiz-skin.css`: nessuna licenza di terzi.
 
 | Asset | File | Autore | Fonte | Licenza |
 |---|---|---|---|---|
-| Sfondi: castello, Quidditch, foresta, cielo col Marchio, Sala Grande, viadotto | `assets/backgrounds/harry_potter/*.webp` | Illustrazioni originali per il Quizzone | `scripts/sfondi_harry_potter.py` | Nessuna licenza di terzi |
+| Foto di sfondo: castello di Neuschwanstein nella nebbia (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/castello.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/6027355 | CC0 |
+| Foto di sfondo: aurora verde (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/cielo_verde.webp` | Jonatan Pie | https://stocksnap.io/photo/nature-landscape-K6TG013UMH | CC0 |
+| Foto di sfondo: treno a vapore (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/treno.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/5959344 | CC0 |
+| Foto di sfondo: viadotto in Scozia (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/viadotto.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/3282878 | CC0 |
+| Foto di sfondo: bosco nella nebbia (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/foresta.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/3370181 | CC0 |
+| Foto di sfondo: candele (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/candele.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/6039985 | CC0 |
+| Foto di sfondo: brughiera e temporale (ritagliata, scurita, virata al blu) | `assets/backgrounds/harry_potter/brughiera.webp` | rawpixel, autore non indicato | https://www.rawpixel.com/image/3290854 | CC0 |
 | Musica di sottofondo "Magistar" (tagliata la coda silenziosa, ricompressa) | `assets/bgm_magia.mp3` | Kevin MacLeod | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Magistar.mp3 | CC BY 4.0 |
 | Foto di Evanna Lynch (ritagliata, ridotta) | `assets/img/p60/volto_a.webp` | Dee Jarvis, Panache Imagery; ritaglio di Alex Douglas | https://commons.wikimedia.org/wiki/File:HPatDH_-_Panache_-_Lynch_reading_-_crop_235.jpg | CC BY-SA 3.0 |
 | Foto di Maggie Smith (convertita) | `assets/img/p60/volto_b.webp` | Kebl0597; ritocco di MagentaGreen | https://commons.wikimedia.org/wiki/File:Dame_Maggie_Smith_(retouched)_(cropped).jpg | CC BY-SA 3.0 |
